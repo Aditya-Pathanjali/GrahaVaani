@@ -1,0 +1,24 @@
+# deps / builds
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+# python
+__pycache__/
+.pytest_cache/
+.venv/
+*.egg-info/
+# env & secrets
+.env
+.env.*
+!.env.example
+# os / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# local scratch (never commit personal birth data)
+scratch/
+*.local.json

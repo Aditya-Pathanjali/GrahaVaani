@@ -1,0 +1,17 @@
+{
+  "name": "grahavaani",
+  "private": true,
+  "description": "GrahaVaani: Andhra Parashari Vedic astrology website (web app + private jyotish engine service).",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @grahavaani/web",
+    "build": "npm run build -w @grahavaani/web",
+    "start": "npm run start -w @grahavaani/web",
+    "typecheck": "npm run typecheck -w @grahavaani/web"
+  }
+}
