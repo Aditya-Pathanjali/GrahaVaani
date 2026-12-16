@@ -8,7 +8,7 @@ Andhra / Telugu Parashari Vedic astrology website. It computes a Lahiri chart fr
 
 ```
 apps/web/                  Next.js 16 website: pages, auth, narration, persistence, the only public API
-services/jyotish-engine/   private Python 3.12 engine service (FastAPI)
+services/jyotish-engine/   private Python 3.11 engine service (FastAPI)
   vendor/skills/           frozen, read-only copy of the 7 skill engines (+ SNAPSHOT.md5)
   src/jyotish/             service code; phase 2 extracts the engines here
   tools/bench_vendor.py    runtime baseline for the unmodified engines

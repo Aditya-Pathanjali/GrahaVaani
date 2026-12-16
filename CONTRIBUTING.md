@@ -2,7 +2,7 @@
 
 ## Setup
 
-See [README.md](README.md#run-locally). You need Node ≥ 22.12 and [uv](https://docs.astral.sh/uv/); uv installs Python 3.12 itself.
+See [README.md](README.md#run-locally). You need Node ≥ 22.12 and [uv](https://docs.astral.sh/uv/); uv installs Python 3.11 itself.
 
 ## Before you start
 

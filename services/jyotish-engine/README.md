@@ -1,6 +1,6 @@
 # jyotish-engine (private service)
 
-Python 3.12 service that will expose the andhra-jyotisham skill engines over a
+Python 3.11 service that will expose the andhra-jyotisham skill engines over a
 private, signed HTTP API. It is never reachable from the public internet.
 
 - `vendor/skills/`: frozen, **read-only** copy of the seven skills (source: `~/.claude/skills`). Checked by `vendor/SNAPSHOT.md5`.
