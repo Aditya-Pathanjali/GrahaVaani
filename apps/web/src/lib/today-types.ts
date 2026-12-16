@@ -1,0 +1,41 @@
+/** Output of the engine's POST /v1/today (decision D16). */
+import type { Period, Transit } from './chart-types';
+import type { Panchang } from './panchang-types';
+
+export type Quality = 'good' | 'bad' | 'neutral' | 'weak';
+export type Verdict = 'good' | 'mixed' | 'careful';
+
+export type TaraFacts = { count: number; number: number; name: string; quality: Quality; note: string };
+export type ChandraFacts = { house: number; quality: Quality; chandrashtamam: boolean; note: string };
+
+export type DayWindow = {
+  start: string;
+  end: string;
+  moon_nakshatra: string;
+  moon_rasi: string;
+  tara: TaraFacts;
+  chandra: ChandraFacts;
+  verdict: Verdict;
+};
+
+export type DayReading = {
+  janma: { rasi: string; nakshatra: string; pada: number };
+  headline: { verdict: Verdict; window_start: string; window_end: string };
+  windows: DayWindow[];
+  chandrashtamam_today: boolean;
+  dasa: { maha: Period; antar: Period; pratyantara: Period | null } | null;
+  next_antar: Period | null;
+  gochara: Record<'Shani' | 'Guruvu' | 'Rahuvu' | 'Ketuvu', Transit> & { shani_status: string | null };
+};
+
+export type TodayResponse = {
+  engine_version: string;
+  ephemeris: string;
+  ayanamsa: string;
+  node_type: string;
+  tz_offset_applied: string;
+  reading: DayReading;
+  panchang: Panchang;
+};
+
+export type TodayPayload = { place: { id: number; label: string }; response: TodayResponse };

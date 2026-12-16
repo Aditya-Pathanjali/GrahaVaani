@@ -1,17 +1,31 @@
 """FastAPI app. Private service: only apps/web may call it (requirements §4 E12).
 
-Skeleton routes only. Module routes (/v1/chart, /v1/career/..., /v1/rectify)
-arrive in Phase 3, after the Phase 2 extraction passes parity.
+Routes: /v1/health, /v1/version, /v1/chart (decision D13) and
+/v1/compatibility (D14), /v1/panchang (D15) and /v1/today (D16). The other
+module routes arrive in Phase 3, after the Phase 2 extraction passes parity.
+Request bodies are never logged.
 """
 
 from __future__ import annotations
 
+import datetime as dt
 from importlib.metadata import version
+from typing import Literal
 
 import swisseph as swe
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from jyotish import ENGINE_VERSION, snapshot
+from jyotish.chart import EngineRunError, run_chart
+from jyotish.compat import NAKSHATRAS, BirthPartner, MoonPartner, Partner, run_match
+from jyotish.panchang import PanchangError, panchang
+from jyotish.today import day_reading
+from jyotish.timezone import TimeResolutionError, format_offset, resolve_offset
+
+AYANAMSA = "Lahiri (SIDM_LAHIRI)"
+EPHEMERIS = "Moshier (FLG_MOSEPH), pending gate G1"
+MIN_DATE, MAX_DATE = dt.date(1800, 1, 1), dt.date(2100, 12, 31)
 
 app = FastAPI(
     title="GrahaVaani jyotish engine",
@@ -33,6 +47,225 @@ def engine_version() -> dict[str, str]:
         "vendor_snapshot": snapshot.fingerprint(),
         "swisseph": swe.version,
         "tzdata": version("tzdata"),
-        "ayanamsa": "Lahiri (SIDM_LAHIRI)",
-        "ephemeris": "Moshier (FLG_MOSEPH), pending gate G1",
+        "ayanamsa": AYANAMSA,
+        "ephemeris": EPHEMERIS,
+    }
+
+
+class ChartRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    date: dt.date = Field(description="Local birth date")
+    time: dt.time = Field(description="Local birth time, to the second")
+    zone: str = Field(min_length=1, max_length=64, description="IANA zone, e.g. Asia/Kolkata")
+    lat: float = Field(ge=-89.9, le=89.9)
+    lon: float = Field(ge=-180, le=180)
+    today: dt.date = Field(description="Date for dasa 'current' and gochara (explicit, rule X4)")
+    fold: Literal[0, 1] | None = Field(default=None, description="Which repeated local time (DST overlap)")
+    node: Literal["mean", "true"] = "mean"
+
+
+def _error(status: int, error: str, message: str, **extra: object) -> HTTPException:
+    return HTTPException(status_code=status, detail={"error": error, "message": message, **extra})
+
+
+def _check_dates(*dates: dt.date) -> None:
+    for d in dates:
+        if not MIN_DATE <= d <= MAX_DATE:
+            raise _error(422, "date_out_of_range", "Dates must be between 1800 and 2100.")
+
+
+def _local_and_offset(date: dt.date, time: dt.time, zone: str, fold: int | None,
+                      **context: object) -> tuple[dt.datetime, dt.timedelta]:
+    """E2: naive local wall time + IANA zone -> (local datetime, UTC offset)."""
+    if time.tzinfo is not None:
+        raise _error(422, "time_has_zone", "Send the local wall time without an offset; use 'zone'.", **context)
+    local = dt.datetime.combine(date, time.replace(microsecond=0))
+    try:
+        return local, resolve_offset(local, zone, fold)
+    except TimeResolutionError as exc:
+        raise _error(422, exc.error, exc.message, candidates=exc.candidates, **context) from exc
+
+
+@app.post("/v1/chart")
+def chart(req: ChartRequest) -> dict:
+    _check_dates(req.date, req.today)
+    local, offset = _local_and_offset(req.date, req.time, req.zone, req.fold)
+
+    try:
+        result = run_chart(
+            date=req.date.isoformat(), time=local.strftime("%H:%M:%S"),
+            tz_hours=offset.total_seconds() / 3600.0, lat=req.lat, lon=req.lon,
+            today=req.today.isoformat(), node=req.node,
+        )
+    except EngineRunError as exc:
+        raise _error(500, "engine_failed", str(exc)) from exc
+
+    return {
+        "engine_version": ENGINE_VERSION,
+        "ephemeris": EPHEMERIS,
+        "ayanamsa": AYANAMSA,
+        "node_type": req.node,
+        "computed_for_date": req.today.isoformat(),
+        "zone": req.zone,
+        "tz_offset_applied": format_offset(offset),
+        "chart": result,
+    }
+
+
+# ---------- marriage matching (decision D14) ----------
+class BirthIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    date: dt.date
+    time: dt.time
+    zone: str = Field(min_length=1, max_length=64)
+    lat: float = Field(ge=-89.9, le=89.9)
+    lon: float = Field(ge=-180, le=180)
+    fold: Literal[0, 1] | None = None
+
+
+class MoonIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    nakshatra: Literal[NAKSHATRAS]  # type: ignore[valid-type]
+    pada: int = Field(ge=1, le=4)
+
+
+class PartnerIn(BaseModel):
+    """Full birth data, or (no birth time) the Moon nakshatra-pada only."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    gender: Literal["male", "female", "other"]
+    birth: BirthIn | None = None
+    moon: MoonIn | None = None
+
+    @model_validator(mode="after")
+    def _one_mode(self) -> "PartnerIn":
+        if (self.birth is None) == (self.moon is None):
+            raise ValueError("give exactly one of 'birth' or 'moon'")
+        return self
+
+
+class CompatibilityRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    a: PartnerIn
+    b: PartnerIn
+    today: dt.date
+    node: Literal["mean", "true"] = "mean"
+
+
+def _partner(key: str, p: PartnerIn) -> tuple[Partner, dict[str, str]]:
+    if p.moon is not None:
+        return MoonPartner(p.gender, p.moon.nakshatra, p.moon.pada), {"mode": "moon"}
+    b = p.birth
+    assert b is not None
+    _check_dates(b.date)
+    local, offset = _local_and_offset(b.date, b.time, b.zone, b.fold, partner=key)
+    partner = BirthPartner(p.gender, b.date.isoformat(), local.strftime("%H:%M:%S"),
+                           offset.total_seconds() / 3600.0, b.lat, b.lon)
+    return partner, {"mode": "birth", "zone": b.zone, "tz_offset_applied": format_offset(offset)}
+
+
+@app.post("/v1/compatibility")
+def compatibility(req: CompatibilityRequest) -> dict:
+    _check_dates(req.today)
+    pa, info_a = _partner("A", req.a)
+    pb, info_b = _partner("B", req.b)
+    try:
+        result = run_match(pa, pb, today=req.today.isoformat(), node=req.node)
+    except EngineRunError as exc:
+        raise _error(500, "engine_failed", str(exc)) from exc
+    if "refused" in result:
+        # Age gate in the engine itself (requirements §8): never bypassable via the API.
+        raise _error(422, "under_18", "Matching is only for people aged 18 or over.")
+
+    return {
+        "engine_version": ENGINE_VERSION,
+        "ephemeris": EPHEMERIS,
+        "ayanamsa": AYANAMSA,
+        "node_type": req.node,
+        "computed_for_date": req.today.isoformat(),
+        "partners": {"A": info_a, "B": info_b},
+        "result": result,
+    }
+
+
+# ---------- daily panchangam (decision D15) ----------
+class PanchangRequest(BaseModel):
+    """A date and a place: no personal data."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    date: dt.date
+    zone: str = Field(min_length=1, max_length=64)
+    lat: float = Field(ge=-89.9, le=89.9)
+    lon: float = Field(ge=-180, le=180)
+
+
+@app.post("/v1/panchang")
+def panchang_day(req: PanchangRequest) -> dict:
+    _check_dates(req.date)
+    try:
+        result = panchang(req.date, req.zone, req.lat, req.lon)
+    except PanchangError as exc:
+        raise _error(422, exc.error, exc.message) from exc
+    return {
+        "engine_version": ENGINE_VERSION,
+        "ephemeris": EPHEMERIS,
+        "ayanamsa": AYANAMSA,
+        "panchang": result,
+    }
+
+
+# ---------- today for you (decision D16) ----------
+class PlaceIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    zone: str = Field(min_length=1, max_length=64)
+    lat: float = Field(ge=-89.9, le=89.9)
+    lon: float = Field(ge=-180, le=180)
+
+
+class TodayRequest(BaseModel):
+    """Birth details plus the day and the city the person is in that day."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    birth: BirthIn
+    day: dt.date
+    place: PlaceIn
+    node: Literal["mean", "true"] = "mean"
+
+
+@app.post("/v1/today")
+def today_for_you(req: TodayRequest) -> dict:
+    b = req.birth
+    _check_dates(b.date, req.day)
+    if req.day < b.date:
+        raise _error(422, "day_before_birth", "Choose a day after the birth date.")
+    local, offset = _local_and_offset(b.date, b.time, b.zone, b.fold)
+    try:
+        pan = panchang(req.day, req.place.zone, req.place.lat, req.place.lon)
+    except PanchangError as exc:
+        raise _error(422, exc.error, exc.message) from exc
+    try:
+        chart = run_chart(
+            date=b.date.isoformat(), time=local.strftime("%H:%M:%S"),
+            tz_hours=offset.total_seconds() / 3600.0, lat=b.lat, lon=b.lon,
+            today=req.day.isoformat(), node=req.node,
+        )
+    except EngineRunError as exc:
+        raise _error(500, "engine_failed", str(exc)) from exc
+
+    return {
+        "engine_version": ENGINE_VERSION,
+        "ephemeris": EPHEMERIS,
+        "ayanamsa": AYANAMSA,
+        "node_type": req.node,
+        "tz_offset_applied": format_offset(offset),
+        "reading": day_reading(chart, pan),
+        "panchang": pan,
     }

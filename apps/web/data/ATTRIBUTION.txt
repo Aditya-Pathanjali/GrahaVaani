@@ -1,0 +1,6 @@
+places.tsv is derived from the GeoNames cities15000 and admin1CodesASCII dumps
+(https://download.geonames.org/export/dump/), © GeoNames, licensed under
+Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).
+Changes: columns reduced to id, name, ascii name, state, country, lat, lon,
+time zone and population; sorted by population. Regenerate with
+scripts/build-places.mjs.
