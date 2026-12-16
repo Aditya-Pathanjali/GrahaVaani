@@ -1,12 +1,35 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 
 import { localToday, PlaceSearch, type PlaceHit } from '@/components/BirthFields';
+import type { Locale } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/client';
 import type { Panchang, PanchangPayload, Span } from '@/lib/panchang-types';
 
 export const PLACE_KEY = 'grahavaani:panchang-place';
+/** Bumped when the panchangam response changes shape, so day-long browser caches are not reused (D19). */
+const PANCH_API_VERSION = 'd19';
+/** Panchangam style (decision D19): how months and years are named. The astronomy is the same. */
+export type PanchStyle = 'amanta' | 'purnimanta' | 'tamil';
+const STYLES: PanchStyle[] = ['amanta', 'purnimanta', 'tamil'];
+const STYLE_KEY = 'grahavaani:panchang-style';
+/** First visit: the style most readers of each language expect. */
+const STYLE_FOR: Record<Locale, PanchStyle> = { en: 'amanta', te: 'amanta', kn: 'amanta', hi: 'purnimanta', ta: 'tamil' };
+
+const STYLE_NOTE: Record<PanchStyle, string> = {
+  amanta: 'Amanta months (new moon to new moon), as in Andhra Pradesh, Telangana, Karnataka and Maharashtra; the year turns at Ugadi.',
+  purnimanta: 'Purnimanta months (full moon to full moon), as in most of North India: in Krishna paksha the month already has the next name. Vikram Samvat turns at Chaitra Shukla Pratipada.',
+  tamil: 'Tamil solar months, named by the Sun\'s sign; day 1 is the day of the sankranti if it falls before sunset, otherwise the next day. The year turns at Chithirai 1. Drik (modern) calculation, not the Vakya tables of Pambu or Arcot panchangams.',
+};
+
+/** Official panchangams to compare with. Linked only; nothing is copied from them. */
+const OFFICIAL = [
+  { name: 'Rashtriya Panchang', by: 'Positional Astronomy Centre, India Meteorological Department (Govt. of India). Free PDFs in English, Hindi, Telugu, Kannada, Tamil and more.',
+    href: 'https://packolkata.imd.gov.in/rashtriya-panchang-english.php' },
+  { name: 'TTD Panchangam', by: 'Tirumala Tirupati Devasthanams e-books (Telugu).', href: 'https://ebooks.tirumala.org/' },
+  { name: 'Sringeri Sharada Peetham Panchangam', by: 'Free PDFs in Telugu, Kannada and Tamil.', href: 'https://www.sringeri.net/gallery/downloadables/panchangam' },
+];
 const DEFAULT_PLACE: PlaceHit = {
   id: 1269843, label: 'Hyderabad, Telangana, India', lat: 17.384, lon: 78.4564, tz: 'Asia/Kolkata',
 };
@@ -93,7 +116,9 @@ export function DayNav({ day, setDay, min }: { day: string; setDay: (d: string) 
 }
 
 export function PanchangView() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const styleId = useId();
+  const [style, setStyle] = useState<PanchStyle>(STYLE_FOR[locale]);
   const [day, setDay] = useState('');
   const [place, setPlace] = useState<PlaceHit | null>(null);
   const [data, setData] = useState<PanchangPayload | null>(null);
@@ -110,6 +135,12 @@ export function PanchangView() {
       // storage blocked or corrupt: use the default city
     }
     setPlace(saved);
+    try {
+      const s = localStorage.getItem(STYLE_KEY) as PanchStyle | null;
+      if (s && STYLES.includes(s)) setStyle(s);
+    } catch {
+      // use the language's usual style
+    }
     setDay(localToday());
     setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), 60_000);
@@ -121,7 +152,7 @@ export function PanchangView() {
     const ctl = new AbortController();
     setLoading(true);
     setError('');
-    fetch(`/api/panchang?date=${day}&place=${place.id}`, { signal: ctl.signal })
+    fetch(`/api/panchang?date=${day}&place=${place.id}&v=${PANCH_API_VERSION}`, { signal: ctl.signal })
       .then(async (res) => {
         const body = (await res.json()) as PanchangPayload & { message?: string };
         if (!res.ok) throw new Error(body.message ?? 'The panchangam could not be computed.');
@@ -135,6 +166,15 @@ export function PanchangView() {
       .finally(() => { if (!ctl.signal.aborted) setLoading(false); });
     return () => ctl.abort();
   }, [place, day]);
+
+  function chooseStyle(s: PanchStyle) {
+    setStyle(s);
+    try {
+      localStorage.setItem(STYLE_KEY, s);
+    } catch {
+      // not remembered; still works
+    }
+  }
 
   function choosePlace(p: PlaceHit | null) {
     if (!p) return; // keep showing the last city while the user types
@@ -153,24 +193,46 @@ export function PanchangView() {
       <div className="panchang-controls">
         <PlaceSearch key={place.id} place={place} onChange={choosePlace} label={t.common.city} />
         <DayNav day={day} setDay={setDay} />
+        <div className="field style-pick">
+          <label htmlFor={styleId}>{t.panch.style}</label>
+          <select id={styleId} value={style} onChange={(e) => chooseStyle(e.target.value as PanchStyle)}>
+            {STYLES.map((s) => <option key={s} value={s}>{t.panch.styles[s]}</option>)}
+          </select>
+        </div>
       </div>
 
       {error && <p className="error" role="alert">{error}</p>}
       {data && data.response.panchang.date === day && data.place.id === place.id && (
-        <Day p={data.response.panchang} placeLabel={data.place.label} now={now} dim={loading} />
+        <Day p={data.response.panchang} placeLabel={data.place.label} now={now} dim={loading} style={style} />
       )}
       {loading && !data && <p className="muted">{t.common.computing}</p>}
     </div>
   );
 }
 
-function Day({ p, placeLabel, now, dim }: { p: Panchang; placeLabel: string; now: number; dim: boolean }) {
+function CalendarLine({ p, style }: { p: Panchang; style: PanchStyle }) {
+  const { t, name } = useI18n();
+  const y = p.year;
+  const cal = p.calendars;
+  // An engine older than D19 sends no calendars: the amanta line is shown rather than failing.
+  const paksha = p.tithi[0].paksha === 'Shukla' ? t.panch.shukla : t.panch.krishna;
+  const parts =
+    cal && style === 'purnimanta'
+      ? [t.panch.vikram(cal.purnimanta.vikram_samvat), t.panch.shakaYear(cal.purnimanta.shaka), name('ayana', y.ayana),
+         `${t.panch.masam(name('masa', cal.purnimanta.masa), cal.purnimanta.adhika)} ${t.panch.purnimantaNote}`, paksha]
+      : cal && style === 'tamil'
+        ? [t.panch.tamilYear(name('samvatsara', cal.tamil.samvatsara)),
+           t.panch.tamilDate(name('tamilMasa', cal.tamil.masa), cal.tamil.day), name('ayana', y.ayana), paksha]
+        : [t.panch.samvatsaram(name('samvatsara', y.samvatsara)), name('ayana', y.ayana), t.panch.ruthu(name('ruthu', y.ruthu)),
+           t.panch.masam(name('masa', y.masa), y.adhika), paksha];
+  return <p className="calendar-line">{parts.join(' · ')}</p>;
+}
+
+function Day({ p, placeLabel, now, dim, style }: { p: Panchang; placeLabel: string; now: number; dim: boolean; style: PanchStyle }) {
   const { t, locale, name } = useI18n();
   const title = useDayTitle();
   const { avoidRows, goodRows } = useTimeRows(p);
   const d = p.date;
-  const y = p.year;
-  const paksha = p.tithi[0].paksha === 'Shukla' ? t.panch.shukla : t.panch.krishna;
   const pakshaWord = (k: 'Shukla' | 'Krishna') => (k === 'Shukla' ? t.panch.shukla : t.panch.krishna).split(' ')[0];
   const isToday = Date.parse(p.sun.sunrise) <= now && now < Date.parse(p.sun.next_sunrise);
   const current = isToday
@@ -183,9 +245,13 @@ function Day({ p, placeLabel, now, dim }: { p: Panchang; placeLabel: string; now
       <header className="panchang-head">
         <h2>{title(p)}</h2>
         <p className="muted">{placeLabel} · {t.panch.localTimes(p.place.zone)}</p>
-        <p className="calendar-line">
-          {t.panch.samvatsaram(name('samvatsara', y.samvatsara))} · {name('ayana', y.ayana)} ·{' '}
-          {t.panch.ruthu(name('ruthu', y.ruthu))} · {t.panch.masam(name('masa', y.masa), y.adhika)} · {paksha}
+        <CalendarLine p={p} style={style} />
+        <p className="source-line">
+          <b>{t.panch.source}:</b>{' '}
+          <span lang="en">
+            calculated by GrahaVaani for {placeLabel} with the Swiss Ephemeris and Lahiri ayanamsa (the Government of
+            India standard, also used by the Rashtriya Panchang). {t.panch.styles[style]}.
+          </span>
         </p>
       </header>
 
@@ -242,11 +308,27 @@ function Day({ p, placeLabel, now, dim }: { p: Panchang; placeLabel: string; now
         <h2>{t.common.howComputed}</h2>
         <p lang="en">
           The panchangam day runs from sunrise to the next sunrise. Sunrise is when the top edge of the Sun appears, with
-          normal atmospheric refraction. Lahiri ayanamsa ({p.ayanamsa_degrees.toFixed(4)}°), amanta months as in Andhra
-          and Telangana, and the usual Telugu tables for Rahu kalam, Durmuhurtam, Varjyam and Amrita kalam. Printed
+          normal atmospheric refraction. Lahiri ayanamsa ({p.ayanamsa_degrees.toFixed(4)}°). {STYLE_NOTE[style]} Tithi,
+          nakshatram, yogam, karanam and all the times are the same in every style; only the month and year names
+          change. Rahu kalam, Durmuhurtam, Varjyam and Amrita kalam use the usual South Indian tables. Printed
           panchangams may differ by a minute or two; moonrise can differ by a few minutes.
         </p>
       </section>
+
+      <details className="official">
+        <summary>{t.panch.compare}</summary>
+        <p lang="en" className="small muted">
+          GrahaVaani does not copy from these; they are linked so you can check our numbers. A printed panchangam is
+          made for one place, so its times can differ from your city by several minutes.
+        </p>
+        <ul lang="en">
+          {OFFICIAL.map((o) => (
+            <li key={o.href}>
+              <a href={o.href} target="_blank" rel="noopener noreferrer">{o.name} ↗</a> <span className="muted small">{o.by}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
     </article>
   );
 }
