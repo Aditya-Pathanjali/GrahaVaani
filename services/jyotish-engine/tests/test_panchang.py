@@ -138,3 +138,37 @@ def test_other_zone_uses_local_clock() -> None:
     rise = dt.datetime.fromisoformat(p["sun"]["sunrise"])
     assert rise.utcoffset() == dt.timedelta(hours=-4)
     assert dt.time(5, 15) <= rise.time() <= dt.time(5, 35)
+
+
+# ---------- panchangam styles (decision D19) ----------
+CHENNAI = {"zone": "Asia/Kolkata", "lat": 13.0878, "lon": 80.2785}
+
+
+@pytest.mark.parametrize(("date", "masa", "day", "year"), [
+    (dt.date(2026, 1, 13), "Margazhi", 29, "Vishwavasu"),
+    (dt.date(2026, 1, 14), "Thai", 1, "Vishwavasu"),       # Pongal: Makara sankranti before sunset
+    (dt.date(2025, 4, 13), "Panguni", 30, "Krodhi"),      # Panguni began after sunset on 14 Mar, so 15 Mar was day 1
+    (dt.date(2025, 4, 14), "Chithirai", 1, "Vishwavasu"),  # Tamil New Year: the year turns here, not at Ugadi
+    (dt.date(2026, 4, 14), "Chithirai", 1, "Parabhava"),
+])
+def test_tamil_solar_calendar(date: dt.date, masa: str, day: int, year: str) -> None:
+    t = panchang(date, **CHENNAI)["calendars"]["tamil"]
+    assert (t["masa"], t["day"], t["samvatsara"]) == (masa, day, year)
+
+
+@pytest.mark.parametrize(("date", "amanta", "paksha", "purnimanta", "vs"), [
+    (dt.date(2025, 3, 25), "Phalgunam", "Krishna", "Chaitram", 2081),  # dark half: named one month ahead
+    (dt.date(2025, 4, 2), "Chaitram", "Shukla", "Chaitram", 2082),     # Vikram Samvat turns at Chaitra Shukla 1
+    (dt.date(2026, 1, 13), "Pushyam", "Krishna", "Maagham", 2082),
+    (dt.date(2026, 12, 16), "Margashiram", "Shukla", "Margashiram", 2083),
+])
+def test_purnimanta_months(date: dt.date, amanta: str, paksha: str, purnimanta: str, vs: int) -> None:
+    cal = panchang(date, **HYD)["calendars"]
+    assert (cal["amanta"]["masa"], cal["amanta"]["paksha"]) == (amanta, paksha)
+    assert (cal["purnimanta"]["masa"], cal["purnimanta"]["vikram_samvat"]) == (purnimanta, vs)
+
+
+def test_styles_share_the_amanta_year_block() -> None:
+    p = panchang(dt.date(2026, 12, 16), **HYD)
+    assert p["calendars"]["amanta"]["masa"] == p["year"]["masa"]
+    assert p["calendars"]["amanta"]["samvatsara"] == p["year"]["samvatsara"]

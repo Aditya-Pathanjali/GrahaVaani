@@ -17,6 +17,12 @@ export type Panchang = {
     adhika: boolean;
     masa_system: 'amanta';
   };
+  /** The same day in each panchangam style (decision D19). */
+  calendars?: {
+    amanta: { masa: string; adhika: boolean; paksha: 'Shukla' | 'Krishna'; samvatsara: string; shaka: number };
+    purnimanta: { masa: string; adhika: boolean; paksha: 'Shukla' | 'Krishna'; vikram_samvat: number; shaka: number };
+    tamil: { masa: string; day: number; month_began: string; samvatsara: string };
+  };
   tithi: (Timed & { number: number; name: string; paksha: 'Shukla' | 'Krishna' })[];
   nakshatra: (Timed & { name: string })[];
   nakshatra_pada: (Timed & { name: string; pada: number })[];

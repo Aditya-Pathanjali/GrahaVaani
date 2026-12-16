@@ -45,6 +45,9 @@ VARAS = ("Somavaaram", "Mangalavaaram", "Budhavaaram", "Guruvaaram",
          "Shukravaaram", "Shanivaaram", "Aadivaaram")  # Python weekday order, Mon=0
 MASAS = ("Chaitram", "Vaishakham", "Jyeshtham", "Ashadham", "Shravanam", "Bhadrapadam",
          "Ashwayujam", "Kartikam", "Margashiram", "Pushyam", "Maagham", "Phalgunam")
+# Tamil solar months, named by the Sun's sidereal sign (Mesham = Chithirai). Decision D19.
+TAMIL_MASAS = ("Chithirai", "Vaikasi", "Aani", "Aadi", "Aavani", "Purattasi", "Aippasi",
+               "Karthigai", "Margazhi", "Thai", "Maasi", "Panguni")
 RUTHUS = ("Vasanta", "Greeshma", "Varsha", "Sharad", "Hemanta", "Shishira")
 SAMVATSARAS = (
     "Prabhava", "Vibhava", "Shukla", "Pramoduta", "Prajotpatti", "Angirasa", "Shrimukha",
@@ -235,6 +238,22 @@ def panchang(date: dt.date, zone: str, lat: float, lon: float) -> dict:
     # Telugu year (Shalivahana shaka) turns at Ugadi, the start of Chaitram.
     shaka = date.year - 78 if not (date.month <= 4 and masa >= 9) else date.year - 79
     sun_sign_now = math.floor(_sun(sunrise)[0] / 30.0)
+    paksha_now = "Krishna" if t_angle >= 180.0 else "Shukla"
+
+    # Purnimanta (North Indian): the dark half belongs to the next month, so in Krishna paksha
+    # the month is named one ahead. An adhika month runs new moon to new moon in both systems.
+    p_masa = masa if (adhika or paksha_now == "Shukla") else (masa + 1) % 12
+
+    # Tamil solar calendar: the month is the Sun's sign; a month's day 1 is the day of the
+    # sankranti if it falls before that day's sunset, otherwise the next day.
+    t_sign = math.floor(_sun(sunset)[0] / 30.0)
+    sankranti = _crossing(_sun, t_sign * 30.0, sunset - (_sun(sunset)[0] - t_sign * 30.0) / 0.9856)
+    sk_date = c.local(sankranti).date()
+    sk_sunset = _rise_set(c.jd(dt.datetime.combine(sk_date, dt.time())), swe.SUN, swe.CALC_SET, lat, lon)
+    first_day = sk_date if sk_sunset is None or sankranti < sk_sunset else sk_date + dt.timedelta(days=1)
+    tamil_day = (date - first_day).days + 1
+    # The Tamil year (same 60 names) turns at Chithirai 1, not at Ugadi.
+    tamil_shaka = date.year - 79 if (date.month <= 4 and t_sign in (8, 9, 10, 11)) else date.year - 78
 
     eighth = (sunset - sunrise) / 8.0
     day_m = (sunset - sunrise) / 15.0
@@ -274,6 +293,20 @@ def panchang(date: dt.date, zone: str, lat: float, lon: float) -> dict:
             "ayana": "Uttarayanam" if sun_sign_now in (9, 10, 11, 0, 1, 2) else "Dakshinayanam",
             "ruthu": RUTHUS[masa // 2], "masa": MASAS[masa], "adhika": adhika,
             "masa_system": "amanta",
+        },
+        "calendars": {
+            "amanta": {
+                "masa": MASAS[masa], "adhika": adhika, "paksha": paksha_now,
+                "samvatsara": SAMVATSARAS[(shaka + 11) % 60], "shaka": shaka,
+            },
+            "purnimanta": {
+                "masa": MASAS[p_masa], "adhika": adhika, "paksha": paksha_now,
+                "vikram_samvat": shaka + 135, "shaka": shaka,
+            },
+            "tamil": {
+                "masa": TAMIL_MASAS[t_sign], "day": tamil_day, "month_began": c.iso(sankranti),
+                "samvatsara": SAMVATSARAS[(tamil_shaka + 11) % 60],
+            },
         },
         "tithi": ends(tithis, tithi_name),
         "nakshatra": ends(naks, lambda i: {"name": NAKSHATRAS[i], "lord_index": i % 9}),
