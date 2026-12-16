@@ -22,3 +22,5 @@ Thumbs.db
 # local scratch (never commit personal birth data)
 scratch/
 *.local.json
+# Next.js dev writes this despite agentRules:false; the repo keeps its own CLAUDE.md
+apps/web/AGENTS.md
