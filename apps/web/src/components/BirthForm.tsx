@@ -5,13 +5,16 @@ import { useId, useState, type FormEvent } from 'react';
 
 import { EMPTY_TIME, PlaceSearch, TimeFields, localToday, timeTo24h, type PlaceHit } from '@/components/BirthFields';
 import type { ChartApiError, StoredChart, TimeCandidate } from '@/lib/chart-types';
+import { useI18n } from '@/lib/i18n/client';
 import { ROUTES } from '@/lib/routes';
 
 export const STORAGE_KEY = 'grahavaani:chart';
 
 /** Birth details form: date, time to the second with explicit AM/PM, and a city search. */
-export function BirthForm({ next = 'chart' }: { next?: 'chart' | 'today' }) {
+/** With `onSaved` the result is shown in place (the chart page); otherwise the form goes to `next`. */
+export function BirthForm({ next = 'chart', onSaved }: { next?: 'chart' | 'today'; onSaved?: (chart: StoredChart) => void }) {
   const router = useRouter();
+  const { t } = useI18n();
   const ids = useId();
 
   const [date, setDate] = useState('');
@@ -25,8 +28,8 @@ export function BirthForm({ next = 'chart' }: { next?: 'chart' | 'today' }) {
     e.preventDefault();
     setError('');
     if (!date) return setError('Enter the date of birth.');
-    const t = timeTo24h(time);
-    if (!t.ok) return setError(t.error);
+    const tm = timeTo24h(time);
+    if (!tm.ok) return setError(tm.error);
     if (!place) return setError('Choose the place of birth from the list.');
 
     setBusy(true);
@@ -34,7 +37,7 @@ export function BirthForm({ next = 'chart' }: { next?: 'chart' | 'today' }) {
       const res = await fetch('/api/chart', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ date, time: t.value, placeId: place.id, today: localToday(), fold }),
+        body: JSON.stringify({ date, time: tm.value, placeId: place.id, today: localToday(), fold }),
       });
       const body = (await res.json()) as StoredChart | ChartApiError;
       if (!res.ok) {
@@ -44,7 +47,8 @@ export function BirthForm({ next = 'chart' }: { next?: 'chart' | 'today' }) {
         return;
       }
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(body));
-      router.push(ROUTES[next].path);
+      if (onSaved) onSaved(body as StoredChart);
+      else router.push(ROUTES[next].path);
     } catch {
       setError('Could not reach the server. Please try again.');
     } finally {
@@ -55,7 +59,7 @@ export function BirthForm({ next = 'chart' }: { next?: 'chart' | 'today' }) {
   return (
     <form className="birth-form" onSubmit={(e) => submit(e)} noValidate>
       <div className="field">
-        <label htmlFor={`${ids}-date`}>Date of birth</label>
+        <label htmlFor={`${ids}-date`}>{t.birth.dateOfBirth}</label>
         <input id={`${ids}-date`} type="date" min="1800-01-01" max="2100-12-31" value={date}
           onChange={(e) => { setDate(e.target.value); setCandidates(null); }} required />
       </div>
@@ -79,7 +83,7 @@ export function BirthForm({ next = 'chart' }: { next?: 'chart' | 'today' }) {
       {error && !candidates && <p className="error" role="alert">{error}</p>}
 
       <button type="submit" className="cta" disabled={busy}>
-        {busy ? 'Computing…' : 'Show my chart'}
+        {busy ? t.common.computing : t.birth.showChart}
       </button>
       <p className="hint">
         Your birth details are sent only to compute the chart. They are not stored on the server; the result stays in

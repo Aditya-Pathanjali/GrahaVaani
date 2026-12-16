@@ -4,9 +4,9 @@ import { useState } from 'react';
 
 import { fmtDate, graha, ordinal, rasi } from '@/lib/glossary';
 import type { Item, KootaName, MatchPayload, MoonFacts, Orientation } from '@/lib/match-types';
+import { useI18n } from '@/lib/i18n/client';
 
 type Key = 'A' | 'B';
-const LABEL: Record<Key, string> = { A: 'Person 1', B: 'Person 2' };
 
 const KOOTAS: { key: KootaName; name: string; te: string; about: string }[] = [
   { key: 'varna', name: 'Varna', te: 'వర్ణ', about: 'shown as a score only' },
@@ -86,10 +86,11 @@ function ItemList({ items, kind }: { items: Item[]; kind: 'good' | 'flaw' }) {
 }
 
 function MoonRow({ label, m, info }: { label: string; m: MoonFacts; info: string }) {
+  const { name } = useI18n();
   return (
     <div className="card">
       <h3>{label}</h3>
-      <p className="big">{m.nakshatra}, pada {m.pada}</p>
+      <p className="big">{name('nakshatra', m.nakshatra)}, {m.pada}</p>
       <p>{rasi(m.rasi)} Moon sign · lord {graha(m.lord)}</p>
       <p className="muted small">Gana {m.gana} · Nadi {m.nadi} · Yoni {m.yoni} · Rajju {m.rajju}</p>
       <p className="muted small">{info}</p>
@@ -98,6 +99,7 @@ function MoonRow({ label, m, info }: { label: string; m: MoonFacts; info: string
 }
 
 function OrientationView({ o }: { o: Orientation }) {
+  const { t } = useI18n();
   const a = o.ashtakoota;
   const c = o.confidence;
   const s = o.south;
@@ -122,11 +124,11 @@ function OrientationView({ o }: { o: Orientation }) {
       </section>
 
       <section>
-        <h2>Ashtakoota (8 kootas)</h2>
+        <h2>{t.match.ashtakoota}</h2>
         <div className="table-wrap">
           <table>
             <thead>
-              <tr><th>Koota</th><th>Person 1</th><th>Person 2</th><th className="num">Score</th><th>Notes</th></tr>
+              <tr><th>{t.match.col.koota}</th><th>{t.match.person1}</th><th>{t.match.person2}</th><th className="num">{t.match.col.score}</th><th>{t.match.col.notes}</th></tr>
             </thead>
             <tbody>
               {KOOTAS.map(({ key, name, te, about }) => {
@@ -153,7 +155,7 @@ function OrientationView({ o }: { o: Orientation }) {
                 );
               })}
               <tr className="total-row">
-                <td>Total</td><td /><td /><td className="num">{a.total}/{a.max}</td><td>{BAND_EN[a.band] ?? a.band}</td>
+                <td>{t.match.col.total}</td><td /><td /><td className="num">{a.total}/{a.max}</td><td>{BAND_EN[a.band] ?? a.band}</td>
               </tr>
             </tbody>
           </table>
@@ -161,7 +163,7 @@ function OrientationView({ o }: { o: Orientation }) {
       </section>
 
       <section>
-        <h2>South Indian poruthams</h2>
+        <h2>{t.match.south}</h2>
         <ul className="checks">
           <li className={s.rajju.dosha ? 'bad' : 'good'}>
             <b>Rajju</b>:{' '}
@@ -180,17 +182,17 @@ function OrientationView({ o }: { o: Orientation }) {
 
       <section className="two-col">
         <div>
-          <h2>Good points</h2>
+          <h2>{t.match.goodPoints}</h2>
           <ItemList items={o.goods} kind="good" />
         </div>
         <div>
-          <h2>Points to watch</h2>
+          <h2>{t.match.watch}</h2>
           <ItemList items={o.flaws} kind="flaw" />
         </div>
       </section>
 
       <section>
-        <h2>Confidence {c.final}% ({c.band})</h2>
+        <h2>{t.match.confidence} {c.final}% ({c.band})</h2>
         <p className="arith">
           Evidence E = 40 + 8 × {c.supports.length} supports − 8 × {c.contradictions.length} contradictions → {c.E}{' '}
           (kept within 10–85). Data ceiling D = {c.D}. Final = min(E, D) = <b>{c.final}%</b>.
@@ -205,6 +207,7 @@ function OrientationView({ o }: { o: Orientation }) {
 }
 
 export function MatchView({ payload }: { payload: MatchPayload }) {
+  const { t } = useI18n();
   const { people, response } = payload;
   const r = response.result;
   // Non male+female pairs are computed in both orientations; the lower result leads (requirements §8).
@@ -220,11 +223,11 @@ export function MatchView({ payload }: { payload: MatchPayload }) {
 
   return (
     <article className="match-result">
-      <h2 className="result-title">Porutham result <span lang="te">పొరుత్తం</span></h2>
+      <h2 className="result-title">{t.match.result}</h2>
 
       <section className="cards two">
-        <MoonRow label="Person 1" m={r.data.A.moon} info={info('A')} />
-        <MoonRow label="Person 2" m={r.data.B.moon} info={info('B')} />
+        <MoonRow label={t.match.person1} m={r.data.A.moon} info={info('A')} />
+        <MoonRow label={t.match.person2} m={r.data.B.moon} info={info('B')} />
       </section>
       {[...r.data.A.flags, ...r.data.B.flags].length > 0 && (
         <div className="notice small">
@@ -253,13 +256,13 @@ export function MatchView({ payload }: { payload: MatchPayload }) {
 
       {kuja && (
         <section>
-          <h2>Kuja dosham <span lang="te">కుజ దోషం</span></h2>
+          <h2>{t.match.kuja}</h2>
           <p><b>{kuja.verdict}</b>{kuja.mismatch ? ' · the two charts differ' : ''}</p>
           {kuja.papa_samya.length > 0 && <p className="small">Papa samyam: {kuja.papa_samya.join('; ')}</p>}
           <div className="two-col">
             {(['A', 'B'] as Key[]).map((k) => (
               <div key={k}>
-                <h3>{LABEL[k]}: {kuja[k].net ? 'dosham present after exceptions' : 'no net dosham'}</h3>
+                <h3>{k === 'A' ? t.match.person1 : t.match.person2}: {kuja[k].net ? 'dosham present after exceptions' : 'no net dosham'}</h3>
                 <ul className="small">
                   {(['Lagnam', 'Chandrudu', 'Shukrudu'] as const).map((ref) => {
                     const d = kuja[k].detail[ref];
@@ -279,11 +282,11 @@ export function MatchView({ payload }: { payload: MatchPayload }) {
 
       {cross && (
         <section>
-          <h2>Married-life indicators</h2>
+          <h2>{t.match.married}</h2>
           <p className="hint">Each chart scored 0–10 on its own (5 is neutral). These are tendencies, not predictions.</p>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>Area</th><th className="num">Person 1</th><th className="num">Person 2</th></tr></thead>
+              <thead><tr><th>{t.match.col.area}</th><th className="num">{t.match.person1}</th><th className="num">{t.match.person2}</th></tr></thead>
               <tbody>
                 {Object.keys(LIFE_EN).map((k) => (
                   <tr key={k}>
@@ -305,7 +308,7 @@ export function MatchView({ payload }: { payload: MatchPayload }) {
 
       {r.joint_strain_periods && r.joint_strain_periods.length > 0 && (
         <section>
-          <h2>Periods to go gently</h2>
+          <h2>{t.match.gentle}</h2>
           <p className="hint">Times in the next 10 years when both dasas are under strain together. Avoid big joint decisions in a hurry then.</p>
           <ul className="plain">
             {r.joint_strain_periods.map((p) => (
@@ -316,7 +319,7 @@ export function MatchView({ payload }: { payload: MatchPayload }) {
       )}
 
       <section className="method">
-        <h2>How this was computed</h2>
+        <h2>{t.common.howComputed}</h2>
         <p>
           Andhra standard koota tables, {r.method.ayanamsa} ayanamsa, engine {response.engine_version}. Different
           panchangams disagree on a few Vashya, Gana and Yoni cells, so a family panchangam may show a slightly different

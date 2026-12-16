@@ -1,10 +1,25 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 
-import { PhasePlaceholder } from '@/components/PhasePlaceholder';
-import { ROUTES } from '@/lib/routes';
+import { AccountSettings } from '@/components/AccountSettings';
+import { getDict } from '@/lib/i18n/server';
+import { currentUser } from '@/lib/server/session';
 
-export const metadata: Metadata = { title: ROUTES.account.title };
+export const dynamic = 'force-dynamic';
 
-export default function Page() {
-  return <PhasePlaceholder route="account" />;
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getDict()).a.account.title };
+}
+
+export default async function Page() {
+  const user = await currentUser();
+  if (!user) redirect('/login?next=/account');
+  const { a } = await getDict();
+  return (
+    <section>
+      <h1>{a.account.title}</h1>
+      <p className="lead">{a.account.lead}</p>
+      <AccountSettings email={user.email} />
+    </section>
+  );
 }

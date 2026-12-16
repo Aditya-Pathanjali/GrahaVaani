@@ -2,44 +2,62 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-import { DEFAULT_LOCALE, messages } from '@/lib/i18n';
-import { ROUTES } from '@/lib/routes';
+import { AccountMenu } from '@/components/AccountMenu';
+import { LanguagePicker } from '@/components/LanguagePicker';
+import { AccountProvider } from '@/lib/account-client';
+import { dict } from '@/lib/i18n';
+import { I18nProvider } from '@/lib/i18n/client';
+import { getDict } from '@/lib/i18n/server';
+import type { Profile } from '@/lib/profile-types';
+import { NAV, ROUTES } from '@/lib/routes';
+import { listProfiles } from '@/lib/server/profiles';
+import { currentUser } from '@/lib/server/session';
 import './globals.css';
 
 export const metadata: Metadata = {
   title: { default: 'GrahaVaani', template: '%s · GrahaVaani' },
-  description: messages('en').tagline,
+  description: dict('en').brandTagline,
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
-  const t = messages();
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const { locale, t } = await getDict();
+  const user = await currentUser();
+  const profiles: Profile[] = user ? listProfiles(user.id) : [];
   return (
-    <html lang={DEFAULT_LOCALE}>
+    <html lang={locale}>
       <body>
-        <div className="shell">
-          <header className="site">
-            <Link href="/" className="brand">
-              GrahaVaani <span lang="te">గ్రహవాణి</span>
-            </Link>
-            <nav aria-label="Main">
-              {Object.values(ROUTES)
-                .filter((r) => r.nav)
-                .map((r) => (
-                  <Link key={r.path} href={r.path}>
-                    {r.title}
+        <I18nProvider locale={locale}>
+        <AccountProvider me={user ? { email: user.email } : null} profiles={profiles}>
+          <div className="shell">
+            <header className="site">
+              <div className="site-top">
+                <Link href="/" className="brand">
+                  GrahaVaani <span lang="te">గ్రహవాణి</span>
+                </Link>
+                <div className="site-tools">
+                  <LanguagePicker />
+                  <AccountMenu />
+                </div>
+              </div>
+              <nav aria-label="Main">
+                {NAV.map((k) => (
+                  <Link key={k} href={ROUTES[k].path}>
+                    {t.nav[k]}
                   </Link>
                 ))}
-            </nav>
-          </header>
-          <main>{children}</main>
-          <footer className="site">
-            <p>{t.disclaimer}</p>
-            <p>
-              <Link href={ROUTES.terms.path}>Terms</Link> · <Link href={ROUTES.privacy.path}>Privacy</Link> ·
-              Place data © GeoNames (CC BY 4.0)
-            </p>
-          </footer>
-        </div>
+              </nav>
+            </header>
+            <main>{children}</main>
+            <footer className="site">
+              <p>{t.disclaimer}</p>
+              <p>
+                <Link href={ROUTES.terms.path}>{t.terms}</Link> · <Link href={ROUTES.privacy.path}>{t.privacy}</Link> ·
+                Place data © GeoNames (CC BY 4.0)
+              </p>
+            </footer>
+          </div>
+        </AccountProvider>
+        </I18nProvider>
       </body>
     </html>
   );

@@ -1,24 +1,20 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { localToday, PlaceSearch, type PlaceHit } from '@/components/BirthFields';
 import { STORAGE_KEY } from '@/components/BirthForm';
-import { addDays, clock, longDate, PLACE_KEY, TimeList, Timeline } from '@/components/PanchangView';
+import { clock, DayNav, PLACE_KEY, TimeList, Timeline, useDayTitle, useTimeRows } from '@/components/PanchangView';
+import { ProfileSwitcher } from '@/components/ProfilesManager';
+import { profilePlace, useAccount } from '@/lib/account-client';
 import type { StoredChart } from '@/lib/chart-types';
-import { fmtDate, graha, ordinal, rasi } from '@/lib/glossary';
-import type { Span } from '@/lib/panchang-types';
+import { fmtDate, ordinal } from '@/lib/glossary';
+import { useI18n } from '@/lib/i18n/client';
 import { ROUTES } from '@/lib/routes';
-import type { DayWindow, TodayPayload, Verdict } from '@/lib/today-types';
+import type { DayReading, DayWindow, Quality, TodayPayload } from '@/lib/today-types';
 
 type Birth = { date: string; time: string; placeId: number; fold: 0 | 1 | null; place: PlaceHit };
-
-const VERDICT: Record<Verdict, { title: string; te: string; line: string }> = {
-  good: { title: 'A good day', te: 'మంచి రోజు', line: 'Both checks are in your favour. A fine day to begin things.' },
-  mixed: { title: 'A mixed day', te: 'మిశ్రమ ఫలితం', line: 'One check helps, one does not. Routine work is fine; choose big starts with care.' },
-  careful: { title: 'Go gently today', te: 'జాగ్రత్త', line: 'The day does not support you much. Keep plans light and postpone big decisions if you can.' },
-};
 
 function readBirth(): Birth | 'missing' | 'old' {
   try {
@@ -36,7 +32,14 @@ function readBirth(): Birth | 'missing' | 'old' {
 }
 
 export function TodayView() {
-  const [birth, setBirth] = useState<Birth | 'missing' | 'old' | null>(null);
+  const { t, a } = useI18n();
+  const { me, active } = useAccount();
+  const [guest, setGuest] = useState<Birth | 'missing' | 'old' | null>(null);
+  // A saved profile (signed in) wins over details typed in this tab.
+  const profileBirth = useMemo<Birth | null>(() => active && {
+    date: active.date, time: active.time, placeId: active.placeId, fold: active.fold, place: profilePlace(active),
+  }, [active]);
+  const birth = profileBirth ?? (me ? 'missing' : guest);
   const [city, setCity] = useState<PlaceHit | null>(null);
   const [day, setDay] = useState('');
   const [data, setData] = useState<TodayPayload | null>(null);
@@ -46,8 +49,8 @@ export function TodayView() {
 
   useEffect(() => {
     const b = readBirth();
-    setBirth(b);
-    let c: PlaceHit | null = typeof b === 'object' ? b.place : null;
+    setGuest(b);
+    let c: PlaceHit | null = active ? profilePlace(active) : typeof b === 'object' ? b.place : null;
     try {
       const saved = localStorage.getItem(PLACE_KEY);
       if (saved) c = JSON.parse(saved) as PlaceHit;
@@ -100,16 +103,21 @@ export function TodayView() {
     }
   }
 
-  if (birth === null) return <p className="muted">Loading…</p>;
+  if (birth === null) return <p className="muted">{t.common.loading}</p>;
+  if (me && !active) {
+    return (
+      <div className="notice">
+        <p>{a.profiles.noProfileYet}</p>
+        <Link className="cta" href={ROUTES.profiles.path}>{a.profiles.addFirst}</Link>
+      </div>
+    );
+  }
   if (birth === 'missing' || birth === 'old') {
     return (
       <div className="notice">
-        <p>
-          {birth === 'old'
-            ? 'Please enter your birth details once more so the reading can use your birth city.'
-            : 'Enter your birth details first. They stay in this browser tab only and are never stored on our server.'}
-        </p>
-        <Link className="cta" href={`${ROUTES.birth.path}?next=today`}>Enter birth details</Link>
+        <p>{birth === 'old' ? t.today.enterAgain : t.today.enterFirst}</p>
+        <Link className="cta" href={`${ROUTES.birth.path}?next=today`}>{t.today.enterBirth}</Link>
+        <p className="hint">{a.profiles.saveNudge} <Link href="/signup">{a.nav.signUp}</Link> · <Link href="/login?next=/today">{a.nav.signIn}</Link></p>
       </div>
     );
   }
@@ -117,76 +125,67 @@ export function TodayView() {
   const shown = data && data.response.panchang.date === day && data.place.id === city?.id ? data : null;
   return (
     <div className="panchang today">
+      {active && <ProfileSwitcher label={a.profiles.readingFor} />}
       <div className="panchang-controls">
-        {city && <PlaceSearch key={city.id} place={city} onChange={chooseCity} label="Where are you today?" />}
-        <div className="field">
-          <label htmlFor="t-date">Day</label>
-          <input id="t-date" type="date" value={day} min={birth.date} max="2100-12-31"
-            onChange={(e) => e.target.value && setDay(e.target.value)} />
-        </div>
-        <div className="day-nav" role="group" aria-label="Change day">
-          <button type="button" onClick={() => setDay(addDays(day, -1))}>← Previous</button>
-          <button type="button" onClick={() => setDay(localToday())}>Today</button>
-          <button type="button" onClick={() => setDay(addDays(day, 1))}>Next →</button>
-        </div>
+        {city && <PlaceSearch key={city.id} place={city} onChange={chooseCity} label={t.today.whereToday} />}
+        <DayNav day={day} setDay={setDay} min={birth.date} />
       </div>
 
       {error && <p className="error" role="alert">{error}</p>}
       {shown && <Reading payload={shown} now={now} dim={loading} birthDate={birth.date} />}
-      {loading && !shown && <p className="muted">Reading the day…</p>}
+      {loading && !shown && <p className="muted">{t.today.readingDay}</p>}
+      {!me && shown && (
+        <div className="save-nudge">
+          <p>{a.profiles.saveNudge}</p>
+          <Link className="pill primary" href="/signup">{a.nav.signUp}</Link>
+        </div>
+      )}
     </div>
   );
 }
 
 function Reading({ payload, now, dim, birthDate }: { payload: TodayPayload; now: number; dim: boolean; birthDate: string }) {
+  const { t, name, rasi, graha } = useI18n();
+  const title = useDayTitle();
   const { reading: r, panchang: p } = payload.response;
+  const { avoidRows, goodRows } = useTimeRows(p);
   const d = p.date;
-  const v = VERDICT[r.headline.verdict];
+  const v = t.today.verdict[r.headline.verdict];
   const isToday = Date.parse(p.sun.sunrise) <= now && now < Date.parse(p.sun.next_sunrise);
-  const a = p.avoid_times;
   const nowWindow = isToday ? r.windows.find((w) => Date.parse(w.start) <= now && now < Date.parse(w.end)) : undefined;
-
-  const avoidRows: { name: string; te: string; spans: Span[]; note?: string }[] = [
-    { name: 'Rahu kalam', te: 'రాహు కాలం', spans: [a.rahu_kalam] },
-    { name: 'Yamagandam', te: 'యమగండం', spans: [a.yamagandam] },
-    { name: 'Gulika kalam', te: 'గుళిక కాలం', spans: [a.gulika_kalam] },
-    { name: 'Durmuhurtam', te: 'దుర్ముహూర్తం', spans: a.durmuhurtam },
-    { name: 'Varjyam', te: 'వర్జ్యం', spans: a.varjyam, note: a.varjyam.length ? undefined : 'None today' },
-  ];
-  const goodRows: { name: string; te: string; spans: Span[]; note?: string }[] = [
-    { name: 'Abhijit muhurtam', te: 'అభిజిత్', spans: p.good_times.abhijit ? [p.good_times.abhijit] : [],
-      note: p.good_times.abhijit ? undefined : 'Not observed on Wednesdays' },
-    { name: 'Amrita kalam', te: 'అమృత కాలం', spans: p.good_times.amrita_kalam,
-      note: p.good_times.amrita_kalam.length ? undefined : 'None today' },
-  ];
+  const until = (iso: string) => t.today.untilT(fmtDate(iso));
 
   return (
     <article className={dim ? 'panchang-day dim' : 'panchang-day'} aria-busy={dim}>
       <header className="panchang-head">
-        <h2>{p.vara.name}, {longDate(d)}</h2>
+        <h2>{title(p)}</h2>
         <p className="muted">
-          For birth star {r.janma.nakshatra} pada {r.janma.pada}, Moon sign {rasi(r.janma.rasi)} · times for {payload.place.label}
+          {t.today.birthLine(name('nakshatra', r.janma.nakshatra), r.janma.pada, rasi(r.janma.rasi), payload.place.label)}
         </p>
       </header>
 
       <section className={`verdict-card ${r.headline.verdict}`}>
-        <p className="verdict-title">{v.title} <span lang="te">{v.te}</span></p>
+        <p className="verdict-title">{v.title}</p>
         <p>{v.line}</p>
         {r.windows.length > 1 && (
           <p className="small muted">
-            Based on {clock(r.headline.window_start, d)} – {clock(r.headline.window_end, d)}, which covers most of the
-            daylight. The Moon changes during the day; see below.
+            {t.today.basedOn(`${clock(r.headline.window_start, d)} – ${clock(r.headline.window_end, d)}`)}
           </p>
         )}
       </section>
 
       {r.chandrashtamam_today && (
-        <p className="notice"><b>Chandrashtamam</b> <span lang="te">చంద్రాష్టమం</span> today: the Moon passes the 8th sign
-          from your Moon sign. Families usually avoid new beginnings, travel starts and important talks in this period.</p>
+        <div className="notice">
+          <p><b>{t.today.chandrashtamam}</b></p>
+          <p lang="en" className="small">The Moon passes the 8th sign from your Moon sign. Families usually avoid new
+            beginnings, travel starts and important talks in this period.</p>
+        </div>
       )}
 
+      <TaraSection r={r} day={d} />
+
       <section>
-        <h2>Why</h2>
+        <h2>{t.today.why}</h2>
         <div className="windows">
           {r.windows.map((w, i) => (
             <WindowCard key={w.start} w={w} day={d} first={i === 0} last={i === r.windows.length - 1}
@@ -198,50 +197,51 @@ function Reading({ payload, now, dim, birthDate }: { payload: TodayPayload; now:
       <Timeline p={p} now={isToday ? now : null} />
       <section className="two-col">
         <div>
-          <h2>Times to avoid</h2>
+          <h2>{t.panch.timesToAvoid}</h2>
           <TimeList rows={avoidRows} day={d} now={isToday ? now : null} kind="bad" />
         </div>
         <div>
-          <h2>Good times</h2>
+          <h2>{t.panch.goodTimes}</h2>
           <TimeList rows={goodRows} day={d} now={isToday ? now : null} kind="good" />
         </div>
       </section>
 
       {r.dasa && (
         <section>
-          <h2>Your dasa now <span lang="te">దశ</span></h2>
+          <h2>{t.today.dasaNow}</h2>
           <ul className="checks">
-            <li className="neutral"><b>Maha dasa:</b> {graha(r.dasa.maha.lord)} · until {fmtDate(r.dasa.maha.end)}</li>
-            <li className="neutral"><b>Antar dasa:</b> {graha(r.dasa.antar.lord)} · until {fmtDate(r.dasa.antar.end)}
-              {r.next_antar && <span className="muted"> · then {graha(r.next_antar.lord)}</span>}</li>
+            <li className="neutral"><b>{t.today.maha}:</b> {graha(r.dasa.maha.lord)} · {until(r.dasa.maha.end)}</li>
+            <li className="neutral"><b>{t.today.antar}:</b> {graha(r.dasa.antar.lord)} · {until(r.dasa.antar.end)}
+              {r.next_antar && <span className="muted"> · {t.today.then} {graha(r.next_antar.lord)}</span>}</li>
             {r.dasa.pratyantara && (
-              <li className="neutral"><b>Pratyantara:</b> {graha(r.dasa.pratyantara.lord)} · until {fmtDate(r.dasa.pratyantara.end)}</li>
+              <li className="neutral"><b>{t.today.pratyantara}:</b> {graha(r.dasa.pratyantara.lord)} · {until(r.dasa.pratyantara.end)}</li>
             )}
           </ul>
         </section>
       )}
 
       <section>
-        <h2>Slow planets from your Moon sign</h2>
+        <h2>{t.today.slowPlanets}</h2>
         {r.gochara.shani_status && r.gochara.shani_status !== 'None' && (
-          <p className="notice"><b>{r.gochara.shani_status}</b> is running: Shani is {ordinal(r.gochara.Shani.house_from_janma_rasi)} from your Moon sign. Expect slower results and more effort; steady routine helps.</p>
+          <p className="notice" lang="en"><b>{r.gochara.shani_status}</b> is running: Shani is {ordinal(r.gochara.Shani.house_from_janma_rasi)} from
+            your Moon sign. Expect slower results and more effort; steady routine helps.</p>
         )}
         <ul className="plain">
           {(['Shani', 'Guruvu', 'Rahuvu', 'Ketuvu'] as const).map((g) => (
             <li key={g}>
-              {graha(g)} in {rasi(r.gochara[g].rasi)}{r.gochara[g].vakram ? ' (vakri)' : ''}:{' '}
-              {ordinal(r.gochara[g].house_from_janma_rasi)} from your Moon sign
+              <b>{graha(g)}</b> · {rasi(r.gochara[g].rasi)}{r.gochara[g].vakram ? ` (${t.today.vakri})` : ''} ·{' '}
+              {t.today.fromMoonSign(r.gochara[g].house_from_janma_rasi)}
             </li>
           ))}
         </ul>
         <p className="hint">
-          These move slowly and colour months, not single days. See the <Link href={ROUTES.chart.path}>full chart</Link> for details.
+          <Link href={ROUTES.chart.path}>{t.nav.chart} →</Link>
         </p>
       </section>
 
       <section className="method">
-        <h2>How this was worked out</h2>
-        <p>
+        <h2>{t.today.howWorked}</h2>
+        <p lang="en">
           Tarabalam counts from your birth star to the day&apos;s star: Sampat, Kshema, Sadhana, Mitra and Parama Mitra
           are good; Vipat, Pratyak and Naidhana are not; your own star (Janma) is mixed. Chandrabalam counts from your
           Moon sign to the day&apos;s Moon sign: 1st, 3rd, 6th, 7th, 10th and 11th are good; 8th is Chandrashtamam.
@@ -253,20 +253,115 @@ function Reading({ payload, now, dim, birthDate }: { payload: TodayPayload; now:
   );
 }
 
-const sentence = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+/** Chip colour for a tara or chandra quality; neutral and weak use the default (mixed) colour. */
+const CHIP: Record<Quality, string> = { good: 'good', bad: 'careful', neutral: '', weak: '' };
+
+/** Today's tara in plain words, how it was counted, and a guide to all nine. */
+function TaraSection({ r, day }: { r: DayReading; day: string }) {
+  const { t, locale, name } = useI18n();
+  const main = r.windows.find((w) => w.start === r.headline.window_start) ?? r.windows[0];
+  const guide = r.tara_guide ?? [];
+  const g = guide[main.tara.number - 1];
+  const taraName = (n: string) => name('tara', n);
+  const later: DayWindow[] = [];
+  let last = main.tara.number;
+  for (const w of r.windows.slice(r.windows.indexOf(main) + 1)) {
+    if (w.tara.number !== last) later.push(w);
+    last = w.tara.number;
+  }
+  return (
+    <section>
+      <h2>{t.today.taraToday}</h2>
+      <div className={`tara-card ${CHIP[main.tara.quality]}`}>
+        <p className="window-head">
+          <b className="tara-name">{taraName(main.tara.name)}</b>
+          {locale === 'en' && g && <span className="muted">“{g.meaning}”</span>}
+          <span className="muted small">· {t.today.taraNumber(main.tara.number)}</span>
+          <span className={`chip ${CHIP[main.tara.quality]}`}>{t.today.quality[main.tara.quality]}</span>
+        </p>
+        <p className="small muted">
+          {t.today.howCounted(name('nakshatra', r.janma.nakshatra), name('nakshatra', main.moon_nakshatra),
+            main.tara.count, main.tara.number, taraName(main.tara.name))}
+        </p>
+        {g && (
+          <>
+            <p lang="en">{g.about}</p>
+            <ul className="plain small">
+              <li><b>{t.today.goodFor}:</b> <span lang="en">{g.good_for}</span></li>
+              {g.go_easy_on && <li><b>{t.today.goEasy}:</b> <span lang="en">{g.go_easy_on}</span></li>}
+            </ul>
+          </>
+        )}
+        {later.length > 0 && (
+          <p className="small muted">
+            {t.today.laterToday}: {later.map((w) => t.today.fromTime(clock(w.start, day), taraName(w.tara.name))).join(' · ')}
+          </p>
+        )}
+      </div>
+
+      {guide.length > 0 && (
+        <details className="tara-guide" open>
+          <summary>{t.today.guideTitle}</summary>
+          <p className="hint">{t.today.guideIntro}</p>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th className="num">#</th><th>{t.today.guideCol.tara}</th><th>{t.today.guideCol.counts}</th>
+                  <th>{t.today.guideCol.nature}</th><th>{t.today.guideCol.simple}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {guide.map((x, i) => (
+                  <tr key={x.name} className={i + 1 === main.tara.number ? 'current' : undefined}>
+                    <td className="num">{i + 1}</td>
+                    <td>
+                      <b>{taraName(x.name)}</b>
+                      {i + 1 === main.tara.number && <span className="badge">{t.common.today}</span>}
+                      <div className="muted small" lang="en">{x.meaning}</div>
+                    </td>
+                    <td className="small">{[i + 1, i + 10, i + 19].join(', ')}</td>
+                    <td><span className={`chip ${CHIP[x.quality]}`}>{t.today.quality[x.quality]}</span></td>
+                    <td className="small" lang="en">{x.about}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+    </section>
+  );
+}
+
+const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function WindowCard({ w, day, first, last, current }: { w: DayWindow; day: string; first: boolean; last: boolean; current: boolean }) {
-  const when = first && last ? 'All day' : first ? `Until ${clock(w.end, day)}` : last ? `From ${clock(w.start, day)}` : `${clock(w.start, day)} – ${clock(w.end, day)}`;
+  const { t, locale, name, rasi } = useI18n();
+  const when = first && last
+    ? t.today.allDay
+    : first ? t.today.untilT(clock(w.end, day))
+    : last ? t.today.fromT(clock(w.start, day))
+    : `${clock(w.start, day)} – ${clock(w.end, day)}`;
   return (
     <div className={`window ${w.verdict}`}>
       <p className="window-head">
-        <b>{when}</b>{current && <span className="badge">now</span>}
-        <span className={`chip ${w.verdict}`}>{VERDICT[w.verdict].title}</span>
+        <b>{when}</b>{current && <span className="badge">{t.common.now}</span>}
+        <span className={`chip ${w.verdict}`}>{t.today.verdict[w.verdict].title}</span>
       </p>
-      <p className="small muted">Moon in {w.moon_nakshatra}, {rasi(w.moon_rasi)}</p>
+      <p className="small muted">{t.today.moonIn}: {name('nakshatra', w.moon_nakshatra)}, {rasi(w.moon_rasi)}</p>
       <ul className="plain small">
-        <li><b>Tarabalam:</b> {w.tara.name}, the {ordinal(w.tara.count)} star from yours. {sentence(w.tara.note.replace(/^[^:]+tara: /, ''))}</li>
-        <li><b>Chandrabalam:</b> {w.chandra.note}</li>
+        {locale === 'en' ? (
+          <>
+            <li><b>{t.today.tarabalam}:</b> {w.tara.name}, the {ordinal(w.tara.count)} star from yours. {sentence(w.tara.note.replace(/^[^:]+tara: /, ''))}</li>
+            <li><b>{t.today.chandrabalam}:</b> {w.chandra.note}</li>
+          </>
+        ) : (
+          <>
+            <li><b>{t.today.tarabalam}:</b> {name('tara', w.tara.name)} ({w.tara.count}) · {t.today.quality[w.tara.quality]}</li>
+            <li><b>{t.today.chandrabalam}:</b> {t.today.fromMoonSign(w.chandra.house)} · {t.today.quality[w.chandra.quality]}</li>
+          </>
+        )}
       </ul>
     </div>
   );

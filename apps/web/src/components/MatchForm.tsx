@@ -4,8 +4,10 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 
 import { EMPTY_TIME, PlaceSearch, TimeFields, localToday, timeTo24h, type PlaceHit, type TimeValue } from '@/components/BirthFields';
 import { MatchView } from '@/components/MatchView';
+import { from24h, profilePlace, useAccount } from '@/lib/account-client';
 import type { TimeCandidate } from '@/lib/chart-types';
 import { NAKSHATRAS } from '@/lib/glossary';
+import { useI18n } from '@/lib/i18n/client';
 import type { MatchPayload } from '@/lib/match-types';
 
 const STORAGE_KEY = 'grahavaani:match';
@@ -43,23 +45,45 @@ function PersonPanel({
   busy: boolean;
 }) {
   const ids = useId();
-  const set = (patch: Partial<PersonState>) => onChange({ ...value, ...patch, fold: undefined });
+  const { t, a, name } = useI18n();
+  const { profiles } = useAccount();
+  const [picked, setPicked] = useState('');
+  const [fills, setFills] = useState(0);
+  const whoLabel = who === 'A' ? t.match.person1 : t.match.person2;
+  const set = (patch: Partial<PersonState>) => { setPicked(''); onChange({ ...value, ...patch, fold: undefined }); };
+  function fill(id: string) {
+    const p = profiles.find((x) => x.id === id);
+    setPicked(id);
+    if (!p) return;
+    setFills((n) => n + 1);
+    onChange({ ...value, mode: 'birth', gender: p.gender, date: p.date, time: from24h(p.time), place: profilePlace(p), fold: p.fold ?? undefined });
+  }
   return (
     <fieldset className="person">
-      <legend>{LABEL[who]}</legend>
+      <legend>{whoLabel}</legend>
+
+      {profiles.length > 0 && (
+        <div className="field saved-pick">
+          <label htmlFor={`${ids}-saved`}>{a.profiles.useSaved}</label>
+          <select id={`${ids}-saved`} value={picked} onChange={(e) => fill(e.target.value)}>
+            <option value="">{t.match.choose}</option>
+            {profiles.map((p) => <option key={p.id} value={p.id}>{p.name} ({a.profiles.relations[p.relation]})</option>)}
+          </select>
+        </div>
+      )}
 
       <div className="field">
-        <label htmlFor={`${ids}-g`}>Gender</label>
+        <label htmlFor={`${ids}-g`}>{t.match.gender}</label>
         <select id={`${ids}-g`} value={value.gender} onChange={(e) => set({ gender: e.target.value as PersonState['gender'] })}>
-          <option value="">Choose…</option>
-          <option value="female">Female</option>
-          <option value="male">Male</option>
-          <option value="other">Other</option>
+          <option value="">{t.match.choose}</option>
+          <option value="female">{t.match.female}</option>
+          <option value="male">{t.match.male}</option>
+          <option value="other">{t.match.other}</option>
         </select>
       </div>
 
-      <div className="mode-switch" role="radiogroup" aria-label={`${LABEL[who]}: what do you know?`}>
-        {([['birth', 'Full birth details'], ['star', 'Only the birth star']] as const).map(([m, text]) => (
+      <div className="mode-switch" role="radiogroup" aria-label={whoLabel}>
+        {([['birth', t.match.fullBirth], ['star', t.match.onlyStar]] as const).map(([m, text]) => (
           <label key={m} className={value.mode === m ? 'on' : ''}>
             <input type="radio" name={`${ids}-mode`} checked={value.mode === m} onChange={() => set({ mode: m })} />
             {text}
@@ -70,12 +94,12 @@ function PersonPanel({
       {value.mode === 'birth' ? (
         <>
           <div className="field">
-            <label htmlFor={`${ids}-d`}>Date of birth</label>
+            <label htmlFor={`${ids}-d`}>{t.birth.dateOfBirth}</label>
             <input id={`${ids}-d`} type="date" min="1800-01-01" max="2100-12-31" value={value.date}
               onChange={(e) => set({ date: e.target.value })} />
           </div>
           <TimeFields value={value.time} onChange={(time) => set({ time })} />
-          <PlaceSearch place={value.place} onChange={(place) => set({ place })} />
+          <PlaceSearch key={fills} place={value.place} onChange={(place) => set({ place })} />
           {candidates && (
             <div className="notice">
               <p><b>This clock time happened twice that night.</b> Which one was the birth?</p>
@@ -90,14 +114,14 @@ function PersonPanel({
       ) : (
         <div className="star-row">
           <div className="field">
-            <label htmlFor={`${ids}-n`}>Janma nakshatram</label>
+            <label htmlFor={`${ids}-n`}>{t.match.janmaNak}</label>
             <select id={`${ids}-n`} value={value.nakshatra} onChange={(e) => set({ nakshatra: e.target.value })}>
-              <option value="">Choose…</option>
-              {NAKSHATRAS.map((n) => <option key={n} value={n}>{n}</option>)}
+              <option value="">{t.match.choose}</option>
+              {NAKSHATRAS.map((n) => <option key={n} value={n}>{name('nakshatra', n)}</option>)}
             </select>
           </div>
           <div className="field">
-            <label htmlFor={`${ids}-p`}>Padam</label>
+            <label htmlFor={`${ids}-p`}>{t.match.padam}</label>
             <select id={`${ids}-p`} value={value.pada} onChange={(e) => set({ pada: e.target.value })}>
               <option value="">–</option>
               {[1, 2, 3, 4].map((p) => <option key={p} value={p}>{p}</option>)}
@@ -128,6 +152,7 @@ function toBody(key: Key, p: PersonState): { ok: true; value: object } | { ok: f
 
 /** Porutham form for two people, with results shown below (decision D14). */
 export function MatchForm() {
+  const { t } = useI18n();
   const [people, setPeople] = useState<Record<Key, PersonState>>({ A: EMPTY, B: EMPTY });
   const [consent, setConsent] = useState(false);
   const [adults, setAdults] = useState(false);
@@ -214,18 +239,18 @@ export function MatchForm() {
 
         <label className="check">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          Both people know about this match check and are happy for it to be done.
+          {t.match.consent}
         </label>
         {anyStar && (
           <label className="check">
             <input type="checkbox" checked={adults} onChange={(e) => setAdults(e.target.checked)} />
-            Both people are 18 or older.
+            {t.match.adults}
           </label>
         )}
 
         {error && <p className="error" role="alert">{error}</p>}
 
-        <button type="submit" className="cta" disabled={busy}>{busy ? 'Matching…' : 'Check porutham'}</button>
+        <button type="submit" className="cta" disabled={busy}>{busy ? t.match.matching : t.match.check}</button>
         <p className="hint">
           Details are sent only to compute the match and are not stored on the server. Matching is for people aged 18
           or over.

@@ -8,6 +8,9 @@ export type Verdict = 'good' | 'mixed' | 'careful';
 export type TaraFacts = { count: number; number: number; name: string; quality: Quality; note: string };
 export type ChandraFacts = { house: number; quality: Quality; chandrashtamam: boolean; note: string };
 
+/** One of the nine taras explained in plain words (engine TARA_GUIDE). */
+export type TaraGuide = { name: string; meaning: string; quality: Quality; about: string; good_for: string; go_easy_on: string };
+
 export type DayWindow = {
   start: string;
   end: string;
@@ -26,6 +29,7 @@ export type DayReading = {
   dasa: { maha: Period; antar: Period; pratyantara: Period | null } | null;
   next_antar: Period | null;
   gochara: Record<'Shani' | 'Guruvu' | 'Rahuvu' | 'Ketuvu', Transit> & { shani_status: string | null };
+  tara_guide: TaraGuide[];
 };
 
 export type TodayResponse = {

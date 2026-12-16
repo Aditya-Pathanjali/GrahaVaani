@@ -1,10 +1,25 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 
-import { PhasePlaceholder } from '@/components/PhasePlaceholder';
-import { ROUTES } from '@/lib/routes';
+import { ProfilesManager } from '@/components/ProfilesManager';
+import { getDict } from '@/lib/i18n/server';
+import { currentUser } from '@/lib/server/session';
 
-export const metadata: Metadata = { title: ROUTES.profiles.title };
+export const dynamic = 'force-dynamic';
 
-export default function Page() {
-  return <PhasePlaceholder route="profiles" />;
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getDict()).a.profiles.title };
+}
+
+export default async function Page({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
+  if (!(await currentUser())) redirect('/login?next=/profiles');
+  const { a } = await getDict();
+  const { welcome } = await searchParams;
+  return (
+    <section>
+      <h1>{a.profiles.title}</h1>
+      <p className="lead">{a.profiles.lead}</p>
+      <ProfilesManager welcome={welcome === '1'} />
+    </section>
+  );
 }

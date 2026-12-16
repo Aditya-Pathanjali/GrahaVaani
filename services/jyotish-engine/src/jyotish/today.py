@@ -33,6 +33,47 @@ TARAS = (
     ("Mitra", "good", "Mitra tara: friendly and helpful; good for meeting people."),
     ("Parama Mitra", "good", "Parama Mitra tara: very friendly; good for new beginnings."),
 )
+# Plain-language guide to the nine taras, shown with the day reading. ``meaning`` is
+# the everyday sense of the name; Naidhana is given only as "low ebb" (§8). An empty
+# ``go_easy_on`` means nothing needs special care that day.
+TARA_GUIDE = (
+    {"name": "Janma", "meaning": "birth", "quality": "neutral",
+     "about": "Your own birth star comes back. You may feel more sensitive than usual, so the day is mixed.",
+     "good_for": "prayer, routine work, looking after yourself",
+     "go_easy_on": "big launches and major purchases"},
+    {"name": "Sampat", "meaning": "wealth", "quality": "good",
+     "about": "A day of gain. Effort tends to bring something back.",
+     "good_for": "money matters, buying, business deals, asking for what you are owed",
+     "go_easy_on": ""},
+    {"name": "Vipat", "meaning": "trouble", "quality": "bad",
+     "about": "Small hurdles and delays are likely. Things may need a second try.",
+     "good_for": "routine work and finishing what is already started",
+     "go_easy_on": "starting journeys, signing papers, new ventures"},
+    {"name": "Kshema", "meaning": "well-being", "quality": "good",
+     "about": "A calm, comfortable day. Things tend to go smoothly.",
+     "good_for": "home and family matters, steady work, health routines",
+     "go_easy_on": ""},
+    {"name": "Pratyak", "meaning": "opposition", "quality": "bad",
+     "about": "People or circumstances may push back against you.",
+     "good_for": "quiet planning and working on your own",
+     "go_easy_on": "arguments, negotiations, confrontations"},
+    {"name": "Sadhana", "meaning": "achievement", "quality": "good",
+     "about": "Effort pays off. A day for getting things done.",
+     "good_for": "hard work, study, applications, reaching a goal",
+     "go_easy_on": ""},
+    {"name": "Naidhana", "meaning": "low ebb", "quality": "bad",
+     "about": "The weakest of the nine taras: energy and luck run low.",
+     "good_for": "rest, prayer, routine work",
+     "go_easy_on": "starting anything new, big decisions, starting journeys"},
+    {"name": "Mitra", "meaning": "friend", "quality": "good",
+     "about": "A friendly, supportive day. Others are willing to help.",
+     "good_for": "meeting people, asking for help, partnerships",
+     "go_easy_on": ""},
+    {"name": "Parama Mitra", "meaning": "close friend", "quality": "good",
+     "about": "The best of the friendly taras. A good day to begin things.",
+     "good_for": "new beginnings, important meetings, celebrations",
+     "go_easy_on": ""},
+)
 GOOD_CHANDRA = (1, 3, 6, 7, 10, 11)
 CHANDRA_NOTE = {
     1: "Moon in your own sign: emotions run high but the day supports you.",
@@ -123,6 +164,7 @@ def day_reading(chart: dict, pan: dict) -> dict:
         "dasa": chart["vimshottari"].get("current"),
         "next_antar": _next_antar(chart),
         "gochara": chart["gochara_today"],
+        "tara_guide": list(TARA_GUIDE),
     }
 
 
