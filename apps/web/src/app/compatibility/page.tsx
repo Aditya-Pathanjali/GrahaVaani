@@ -1,20 +1,18 @@
 import type { Metadata } from 'next';
 
 import { MatchForm } from '@/components/MatchForm';
-import { ROUTES } from '@/lib/routes';
+import { getDict } from '@/lib/i18n/server';
 
-export const metadata: Metadata = { title: ROUTES.compatibility.title };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getDict()).t.pages.compatibility.title };
+}
 
-export default function Page() {
+export default async function Page() {
+  const { t } = await getDict();
   return (
     <section>
-      <h1>
-        Porutham <span lang="te">పొరుత్తం</span>
-      </h1>
-      <p className="lead">
-        Marriage matching for two people: all 8 kootas (36 gunas) with Andhra tables and parihara, the South Indian
-        poruthams (Rajju, Vedha, Mahendra, Stree Deergha) and Kuja dosham samyam.
-      </p>
+      <h1>{t.pages.compatibility.title}</h1>
+      <p className="lead">{t.pages.compatibility.lead}</p>
       <MatchForm />
     </section>
   );

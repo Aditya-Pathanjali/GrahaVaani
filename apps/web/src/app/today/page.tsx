@@ -1,20 +1,18 @@
 import type { Metadata } from 'next';
 
 import { TodayView } from '@/components/TodayView';
-import { ROUTES } from '@/lib/routes';
+import { getDict } from '@/lib/i18n/server';
 
-export const metadata: Metadata = { title: ROUTES.today.title };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getDict()).t.pages.today.title };
+}
 
-export default function Page() {
+export default async function Page() {
+  const { t } = await getDict();
   return (
     <section>
-      <h1>
-        Ee Roju Meeku <span lang="te">ఈ రోజు మీకు</span>
-      </h1>
-      <p className="lead">
-        Today for you: how the day&apos;s Moon sits with your birth star and Moon sign (Tarabalam and Chandrabalam),
-        your current dasa, and the times to avoid in your city.
-      </p>
+      <h1>{t.pages.today.title}</h1>
+      <p className="lead">{t.pages.today.lead}</p>
       <TodayView />
     </section>
   );

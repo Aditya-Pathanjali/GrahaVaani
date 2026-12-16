@@ -24,3 +24,7 @@ scratch/
 *.local.json
 # Next.js dev writes this despite agentRules:false; the repo keeps its own CLAUDE.md
 apps/web/AGENTS.md
+# local account database (decision D18)
+apps/web/.data/
+*.sqlite
+*.sqlite-*

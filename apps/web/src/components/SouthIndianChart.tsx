@@ -12,10 +12,15 @@ export type Placement = { graha: string; vakram?: boolean };
 
 export function SouthIndianChart({
   title,
+  signName,
+  lagnaLabel = 'Lagnam',
   lagna,
   placements,
 }: {
   title: string;
+  /** Local sign names; when absent the engine names are shown with the Telugu script below. */
+  signName?: (engineName: string) => string;
+  lagnaLabel?: string;
   lagna: number;
   placements: Record<number, Placement[]>;
 }) {
@@ -26,7 +31,7 @@ export function SouthIndianChart({
         const here = placements[i] ?? [];
         return (
           <div key={name} className={`house${i === lagna ? ' lagna' : ''}`} style={{ gridRow: row, gridColumn: col }}>
-            <span className="rasi-name">{name}</span>
+            <span className="rasi-name">{signName ? signName(name) : name}</span>
             <span className="grahas">
               {i === lagna && <b className="g lagna-mark">La</b>}
               {here.map((p) => (
@@ -41,8 +46,8 @@ export function SouthIndianChart({
       })}
       <div className="center" style={{ gridRow: '2 / 4', gridColumn: '2 / 4' }}>
         <strong>{title}</strong>
-        <span>Lagnam: {RASIS[lagna]}</span>
-        <span lang="te">{RASI_INFO[RASIS[lagna]]?.te}</span>
+        <span>{lagnaLabel}: {signName ? signName(RASIS[lagna]) : RASIS[lagna]}</span>
+        {!signName && <span lang="te">{RASI_INFO[RASIS[lagna]]?.te}</span>}
       </div>
     </div>
   );

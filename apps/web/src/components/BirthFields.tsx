@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 
+import { useI18n } from '@/lib/i18n/client';
+
 export type PlaceHit = { id: number; label: string; lat: number; lon: number; tz: string };
 
 export type TimeValue = { hour: string; minute: string; second: string; ampm: 'AM' | 'PM' | '' };
@@ -29,19 +31,20 @@ export function timeTo24h(t: TimeValue): { ok: true; value: string } | { ok: fal
 export function TimeFields({
   value,
   onChange,
-  legend = 'Time of birth (local clock time)',
+  legend,
 }: {
   value: TimeValue;
   onChange: (t: TimeValue) => void;
   legend?: string;
 }) {
   const ids = useId();
+  const { t } = useI18n();
   const set = (k: keyof TimeValue) => (v: string) => onChange({ ...value, [k]: v });
   const digits = (k: 'hour' | 'minute' | 'second') => (e: React.ChangeEvent<HTMLInputElement>) =>
     set(k)(e.target.value.replace(/\D/g, ''));
   return (
     <fieldset className="field">
-      <legend>{legend}</legend>
+      <legend>{legend ?? t.birth.timeOfBirth}</legend>
       <div className="time-row">
         <label className="sr-only" htmlFor={`${ids}-h`}>Hour</label>
         <input id={`${ids}-h`} inputMode="numeric" placeholder="HH" maxLength={2} value={value.hour} onChange={digits('hour')} />
@@ -60,7 +63,7 @@ export function TimeFields({
           ))}
         </div>
       </div>
-      <p className="hint">12 AM is midnight, 12 PM is noon. Seconds are optional.</p>
+      <p className="hint">{t.birth.timeHint}</p>
     </fieldset>
   );
 }
@@ -69,13 +72,14 @@ export function TimeFields({
 export function PlaceSearch({
   place,
   onChange,
-  label = 'Place of birth',
+  label,
 }: {
   place: PlaceHit | null;
   onChange: (p: PlaceHit | null) => void;
   label?: string;
 }) {
   const ids = useId();
+  const { t } = useI18n();
   const [query, setQuery] = useState(place?.label ?? '');
   const [hits, setHits] = useState<PlaceHit[]>([]);
   const [open, setOpen] = useState(false);
@@ -130,8 +134,8 @@ export function PlaceSearch({
   const listId = `${ids}-places`;
   return (
     <div className="field place">
-      <label htmlFor={`${ids}-place`}>{label}</label>
-      <input id={`${ids}-place`} type="text" autoComplete="off" placeholder="Start typing a city, e.g. Vijayawada"
+      <label htmlFor={`${ids}-place`}>{label ?? t.birth.placeOfBirth}</label>
+      <input id={`${ids}-place`} type="text" autoComplete="off" placeholder={t.birth.placeholder}
         role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list"
         aria-activedescendant={open && active >= 0 ? `${listId}-${active}` : undefined}
         value={query}
@@ -155,7 +159,7 @@ export function PlaceSearch({
       )}
       {place && (
         <p className="hint">
-          {place.lat.toFixed(4)}°, {place.lon.toFixed(4)}° · time zone {place.tz}
+          {place.lat.toFixed(4)}°, {place.lon.toFixed(4)}° · {t.common.timeZone} {place.tz}
         </p>
       )}
     </div>

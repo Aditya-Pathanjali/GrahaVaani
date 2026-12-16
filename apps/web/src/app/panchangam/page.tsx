@@ -1,20 +1,18 @@
 import type { Metadata } from 'next';
 
 import { PanchangView } from '@/components/PanchangView';
-import { ROUTES } from '@/lib/routes';
+import { getDict } from '@/lib/i18n/server';
 
-export const metadata: Metadata = { title: ROUTES.panchangam.title };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getDict()).t.pages.panchangam.title };
+}
 
-export default function Page() {
+export default async function Page() {
+  const { t } = await getDict();
   return (
     <section>
-      <h1>
-        Panchangam <span lang="te">పంచాంగం</span>
-      </h1>
-      <p className="lead">
-        Tithi, vaaram, nakshatram, yogam and karanam for any day and city, with Rahu kalam, Yamagandam,
-        Durmuhurtam, Varjyam and the good times of the day.
-      </p>
+      <h1>{t.pages.panchangam.title}</h1>
+      <p className="lead">{t.pages.panchangam.lead}</p>
       <PanchangView />
     </section>
   );

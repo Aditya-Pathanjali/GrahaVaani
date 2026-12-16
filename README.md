@@ -2,7 +2,7 @@
 
 Andhra / Telugu Parashari Vedic astrology website. It computes a Lahiri chart from birth date, time and place, and gives evidence-backed, time-windowed predictions with confidence percentages. The astrology comes from the `andhra-jyotisham` skill engines. An AI only narrates what the engine computed.
 
-**Status: phase 1 (Phase 0 report) plus a simple site (decisions D13-D16).** `/panchangam` gives the daily Telugu panchangam for any city, `/today` a personal day reading (Tarabalam, Chandrabalam, dasa now), `/birth` the full Chart & Today output, and `/compatibility` the marriage matching (porutham). Other modules are not exposed yet.
+**Status: phase 1 (Phase 0 report) plus a simple site (decisions D13-D18) in English, Hindi, Telugu, Kannada and Tamil, with optional accounts that save birth profiles for the family.** `/panchangam` gives the daily Telugu panchangam for any city, `/today` a personal day reading (Tarabalam, Chandrabalam, dasa now), `/birth` the full Chart & Today output, and `/compatibility` the marriage matching (porutham). Other modules are not exposed yet.
 
 ## Layout
 

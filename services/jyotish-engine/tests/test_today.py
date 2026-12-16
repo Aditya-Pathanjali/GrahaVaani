@@ -65,9 +65,14 @@ def test_verdicts() -> None:
     assert today.verdict(good_t, weak_c) == "mixed"
 
 
+def test_tara_guide_follows_tara_order() -> None:
+    assert [(g["name"], g["quality"]) for g in today.TARA_GUIDE] == [(t[0], t[1]) for t in today.TARAS]
+
+
 def test_wording_avoids_banned_topics() -> None:
     """Requirements §8: no death, accidents or disease in any daily text."""
-    text = " ".join([t[2] for t in today.TARAS] + list(today.CHANDRA_NOTE.values())).lower()
+    guide = [" ".join((g["meaning"], g["about"], g["good_for"], g["go_easy_on"])) for g in today.TARA_GUIDE]
+    text = " ".join([t[2] for t in today.TARAS] + list(today.CHANDRA_NOTE.values()) + guide).lower()
     assert not re.search(r"death|die|dying|accident|disease|illness|danger", text)
 
 
@@ -84,6 +89,7 @@ def test_api_reading_and_parity_with_chart() -> None:
     assert rd["janma"] == direct["janma"]
     assert rd["dasa"] == direct["vimshottari"]["current"]
     assert rd["gochara"] == direct["gochara_today"]
+    assert [g["name"] for g in rd["tara_guide"]] == [t[0] for t in today.TARAS]
 
     # 19 Dec: Moon leaves Revati / Meenam together at ~3:58 PM, so two windows.
     w = rd["windows"]

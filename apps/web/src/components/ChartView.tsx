@@ -3,12 +3,17 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
-import { STORAGE_KEY } from '@/components/BirthForm';
+import { localToday } from '@/components/BirthFields';
+import { BirthForm, STORAGE_KEY } from '@/components/BirthForm';
+import { ProfileEditor } from '@/components/ProfileEditor';
+import { ProfileSwitcher } from '@/components/ProfilesManager';
 import { SouthIndianChart, type Placement } from '@/components/SouthIndianChart';
 import type { ChartData, Period, StoredChart } from '@/lib/chart-types';
 import {
-  DIGNITY_EN, GRAHAS, GRAHA_INFO, RASI_INFO, fmtDate, fmtTime, graha, ordinal, rasi, rasiIndex,
+  DIGNITY_EN, GRAHAS, GRAHA_INFO, RASI_INFO, fmtDate, fmtTime, ordinal, rasiIndex,
 } from '@/lib/glossary';
+import { postJson, useAccount } from '@/lib/account-client';
+import { useI18n } from '@/lib/i18n/client';
 import { ROUTES } from '@/lib/routes';
 
 type Varga = 'D1' | 'D9' | 'D10';
@@ -43,10 +48,11 @@ function placementsFor(chart: ChartData, varga: Varga): { lagna: number; placeme
 }
 
 function PeriodRow({ p, current }: { p: Period; current?: boolean }) {
+  const { t, graha } = useI18n();
   return (
     <tr className={current ? 'current' : undefined}>
       <td>
-        {graha(p.lord)} {current && <span className="badge">now</span>}
+        {graha(p.lord)} {current && <span className="badge">{t.common.now}</span>}
       </td>
       <td>{fmtDate(p.start)}</td>
       <td>{fmtDate(p.end)}</td>
@@ -56,12 +62,13 @@ function PeriodRow({ p, current }: { p: Period; current?: boolean }) {
 }
 
 function PeriodTable({ caption, rows, current }: { caption: string; rows: Period[]; current?: Period | null }) {
+  const { t } = useI18n();
   return (
     <div className="table-wrap">
       <table>
         <caption>{caption}</caption>
         <thead>
-          <tr><th>Lord</th><th>From</th><th>To</th><th className="num">Years</th></tr>
+          <tr><th>{t.chart.col.lord}</th><th>{t.chart.col.from}</th><th>{t.chart.col.to}</th><th className="num">{t.chart.col.years}</th></tr>
         </thead>
         <tbody>
           {rows.map((p) => (
@@ -74,25 +81,66 @@ function PeriodTable({ caption, rows, current }: { caption: string; rows: Period
 }
 
 export function ChartView() {
-  const [stored, setStored] = useState<StoredChart | null | undefined>(undefined);
+  const { t, a, locale, name, rasi, graha } = useI18n();
+  const { me, active, setActive } = useAccount();
+  const [guest, setGuest] = useState<StoredChart | null | undefined>(undefined);
+  const [saved, setSaved] = useState<{ key: string; chart: StoredChart } | { key: string; error: string } | null>(null);
   const [varga, setVarga] = useState<Varga>('D1');
+
+  // Signed in: compute the chart of the chosen saved profile (again whenever its details change).
+  const activeKey = active ? [active.id, active.date, active.time, active.placeId, active.fold].join('|') : '';
+  useEffect(() => {
+    if (!active) return;
+    let live = true;
+    postJson<StoredChart>('/api/chart', {
+      date: active.date, time: active.time, placeId: active.placeId, today: localToday(), fold: active.fold ?? undefined,
+    }).then((res) => {
+      if (!live) return;
+      setSaved(res.ok ? { key: activeKey, chart: res.data } : { key: activeKey, error: res.data.message ?? 'The chart could not be computed.' });
+    });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeKey]);
 
   useEffect(() => {
     try {
       const raw = sessionStorage.getItem(STORAGE_KEY);
-      setStored(raw ? (JSON.parse(raw) as StoredChart) : null);
+      setGuest(raw ? (JSON.parse(raw) as StoredChart) : null);
     } catch {
-      setStored(null);
+      setGuest(null);
     }
   }, []);
 
-  if (stored === undefined) return <p className="placeholder">Loading…</p>;
+  if (me && !active) {
+    return (
+      <section>
+        <h1>{t.pages.chart.title}</h1>
+        <p className="lead">{a.profiles.empty}</p>
+        <div className="panel">
+          <h2>{a.profiles.addFirst}</h2>
+          <ProfileEditor firstProfile onDone={(p) => setActive(p.id)} />
+        </div>
+      </section>
+    );
+  }
+  if (active && saved?.key === activeKey && 'error' in saved) {
+    return (
+      <section>
+        <h1>{t.pages.chart.title}</h1>
+        <ProfileSwitcher label={a.profiles.chartOf} />
+        <p className="error" role="alert">{saved.error}</p>
+      </section>
+    );
+  }
+  const stored = active ? (saved?.key === activeKey && 'chart' in saved ? saved.chart : undefined) : guest;
+  if (stored === undefined) return <p className="placeholder">{t.common.loading}</p>;
   if (!stored) {
     return (
-      <section className="placeholder">
-        <h1>Jatakam</h1>
-        <p>No chart yet. Enter your birth details first.</p>
-        <Link className="cta" href={ROUTES.birth.path}>Enter birth details</Link>
+      <section>
+        <h1>{t.pages.chart.title}</h1>
+        <p className="lead">{t.pages.birth.lead}</p>
+        <BirthForm onSaved={(chart) => { setGuest(chart); window.scrollTo(0, 0); }} />
+        <p className="hint">{a.profiles.saveNudge} <Link href="/signup">{a.nav.signUp}</Link> · <Link href="/login?next=/chart">{a.nav.signIn}</Link></p>
       </section>
     );
   }
@@ -108,7 +156,7 @@ export function ChartView() {
   return (
     <article className="chart-page">
       <header className="chart-head">
-        <h1>Mee Jatakam <span lang="te">మీ జాతకం</span></h1>
+        <h1>{t.pages.chart.title}</h1>
         <p>
           Born {fmtDate(birth.date)} at {fmtTime(birth.time)} in {birth.place}
           <br />
@@ -117,30 +165,36 @@ export function ChartView() {
             today taken as {fmtDate(response.computed_for_date)}
           </span>
         </p>
-        <Link href={ROUTES.birth.path}>Change birth details</Link>
+        {active ? <ProfileSwitcher label={a.profiles.chartOf} /> : <Link href={ROUTES.birth.path}>{t.chart.changeBirth}</Link>}
       </header>
+      {!me && (
+        <div className="save-nudge">
+          <p>{a.profiles.saveNudge}</p>
+          <Link className="pill primary" href="/signup">{a.nav.signUp}</Link>
+        </div>
+      )}
 
       <section className="cards" aria-label="Key facts">
         <div className="card">
-          <h2>Lagnam</h2>
-          <p className="big">{c.lagna.rasi} <span lang="te">{RASI_INFO[c.lagna.rasi]?.te}</span></p>
+          <h2>{t.chart.lagnam}</h2>
+          <p className="big">{name('rasi', c.lagna.rasi)}</p>
           <p>{RASI_INFO[c.lagna.rasi]?.en} ascendant at {c.lagna.deg} · lord {graha(c.lagna.lord)}</p>
         </div>
         <div className="card">
-          <h2>Janma Rasi</h2>
-          <p className="big">{c.janma.rasi} <span lang="te">{RASI_INFO[c.janma.rasi]?.te}</span></p>
+          <h2>{t.chart.janmaRasi}</h2>
+          <p className="big">{name('rasi', c.janma.rasi)}</p>
           <p>Moon sign ({RASI_INFO[c.janma.rasi]?.en}), Chandrudu at {moon.deg}</p>
         </div>
         <div className="card">
-          <h2>Janma Nakshatram</h2>
-          <p className="big">{c.janma.nakshatra}, pada {c.janma.pada}</p>
+          <h2>{t.chart.janmaNak}</h2>
+          <p className="big">{name('nakshatra', c.janma.nakshatra)}, {c.janma.pada}</p>
           <p>Nakshatra lord {graha(moon.nakshatra_lord)}</p>
         </div>
         <div className="card">
-          <h2>Current dasa</h2>
+          <h2>{t.chart.currentDasa}</h2>
           {cur ? (
             <>
-              <p className="big">{cur.maha.lord} / {cur.antar.lord}{cur.pratyantara ? ` / ${cur.pratyantara.lord}` : ''}</p>
+              <p className="big">{name('graha', cur.maha.lord)} / {name('graha', cur.antar.lord)}{cur.pratyantara ? ` / ${name('graha', cur.pratyantara.lord)}` : ''}</p>
               <p>
                 Maha dasa to {fmtDate(cur.maha.end)}; antar to {fmtDate(cur.antar.end)}
                 {cur.pratyantara ? `; pratyantara to ${fmtDate(cur.pratyantara.end)}` : ''}
@@ -151,7 +205,7 @@ export function ChartView() {
           )}
         </div>
         <div className="card">
-          <h2>Shani today</h2>
+          <h2>{t.chart.shaniToday}</h2>
           <p className="big">{shani === 'None' ? 'No Elinati / Ashtama' : shani}</p>
           <p>{SHANI_EN[shani] ?? ''}</p>
         </div>
@@ -159,13 +213,13 @@ export function ChartView() {
 
       {c.flags.length > 0 && (
         <section className="notice" aria-label="Birth-time notes">
-          <h2>Birth-time notes</h2>
+          <h2>{t.chart.birthNotes}</h2>
           <ul>{c.flags.map((f) => <li key={f}>{f}</li>)}</ul>
         </section>
       )}
 
       <section>
-        <h2>Chakram</h2>
+        <h2>{t.chart.chakram}</h2>
         <div className="tabs" role="tablist" aria-label="Divisional chart">
           {(['D1', 'D9', 'D10'] as Varga[]).map((k) => (
             <button key={k} role="tab" aria-selected={varga === k} className={varga === k ? 'on' : ''} onClick={() => setVarga(k)}>
@@ -173,7 +227,8 @@ export function ChartView() {
             </button>
           ))}
         </div>
-        <SouthIndianChart title={VARGA_TITLE[varga]} lagna={lagna} placements={placements} />
+        <SouthIndianChart title={VARGA_TITLE[varga]} lagna={lagna} placements={placements}
+          signName={locale === 'en' ? undefined : (n) => name('rasi', n)} lagnaLabel={t.chart.lagnam} />
         <p className="hint">
           La Lagnam · {GRAHAS.map((g) => `${GRAHA_INFO[g].abbr} ${g}`).join(' · ')} · <sup>V</sup> vakram (retrograde).
           Signs are fixed; Meenam is top-left.
@@ -181,13 +236,13 @@ export function ChartView() {
       </section>
 
       <section>
-        <h2>Grahalu (planets)</h2>
+        <h2>{t.chart.grahalu}</h2>
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Graha</th><th>Rasi</th><th>Degree</th><th>Nakshatram</th><th className="num">Bhavam</th>
-                <th>Dignity</th><th>D9</th><th>D10</th><th>Notes</th>
+                <th>{t.chart.col.graha}</th><th>{t.chart.col.rasi}</th><th>{t.chart.col.degree}</th><th>{t.chart.col.nakshatram}</th><th className="num">{t.chart.col.bhavam}</th>
+                <th>{t.chart.col.dignity}</th><th>D9</th><th>D10</th><th>{t.chart.col.notes}</th>
               </tr>
             </thead>
             <tbody>
@@ -200,14 +255,14 @@ export function ChartView() {
                 ].filter(Boolean);
                 return (
                   <tr key={g}>
-                    <td><b>{g}</b> <span lang="te">{GRAHA_INFO[g].te}</span> <span className="muted">{GRAHA_INFO[g].en}</span></td>
+                    <td><b>{name('graha', g)}</b>{locale === 'en' && <> <span className="muted">{GRAHA_INFO[g].en}</span></>}</td>
                     <td>{rasi(p.rasi)}</td>
                     <td>{p.deg}</td>
-                    <td>{p.nakshatra} {p.pada} <span className="muted">({p.nakshatra_lord})</span></td>
+                    <td>{name('nakshatra', p.nakshatra)} {p.pada} <span className="muted">({name('graha', p.nakshatra_lord)})</span></td>
                     <td className="num">{p.house}</td>
                     <td>{p.dignity.startsWith('n/a') ? '—' : <>{p.dignity} <span className="muted">{DIGNITY_EN[p.dignity] ?? ''}</span></>}</td>
-                    <td>{p.d9}</td>
-                    <td>{p.d10}</td>
+                    <td>{name('rasi', p.d9)}</td>
+                    <td>{name('rasi', p.d10)}</td>
                     <td>{notes.join(', ') || '—'}</td>
                   </tr>
                 );
@@ -219,12 +274,12 @@ export function ChartView() {
       </section>
 
       <section>
-        <h2>Vimshottari dasa</h2>
+        <h2>{t.chart.vimshottari}</h2>
         <p>
           Balance at birth: {graha(v.balance_at_birth.lord)} dasa, {v.balance_at_birth.years} years{' '}
           {v.balance_at_birth.months} months {v.balance_at_birth.days_approx} days (approx.).
         </p>
-        <PeriodTable caption="Maha dasas" rows={v.maha_dasas} current={cur?.maha} />
+        <PeriodTable caption={t.chart.mahaDasas} rows={v.maha_dasas} current={cur?.maha} />
         {v.antar_dasas_of_current_maha && cur && (
           <PeriodTable caption={`Antar dasas in ${cur.maha.lord} maha dasa`} rows={v.antar_dasas_of_current_maha} current={cur.antar} />
         )}
@@ -241,11 +296,11 @@ export function ChartView() {
       </section>
 
       <section>
-        <h2>Gochara (transits) today</h2>
+        <h2>{t.chart.gochara}</h2>
         <div className="table-wrap">
           <table>
             <thead>
-              <tr><th>Graha</th><th>Rasi</th><th>Degree</th><th className="num">From Janma Rasi</th><th className="num">From Lagnam</th></tr>
+              <tr><th>{t.chart.col.graha}</th><th>{t.chart.col.rasi}</th><th>{t.chart.col.degree}</th><th className="num">{t.chart.col.fromJanma}</th><th className="num">{t.chart.col.fromLagnam}</th></tr>
             </thead>
             <tbody>
               {(['Shani', 'Guruvu', 'Rahuvu', 'Ketuvu'] as const).map((g) => {
@@ -265,7 +320,7 @@ export function ChartView() {
         </div>
         {c.ingresses_next.length > 0 && (
           <>
-            <h3>Coming sign changes (next 3 years)</h3>
+            <h3>{t.chart.comingChanges}</h3>
             <ul className="plain">
               {c.ingresses_next.map((e) => (
                 <li key={`${e.graha}-${e.date}`}>
@@ -279,7 +334,7 @@ export function ChartView() {
       </section>
 
       <section>
-        <h2>Yogas</h2>
+        <h2>{t.chart.yogas}</h2>
         <p className="hint">
           These are the raw chart conditions the engine detected. Their strength and any cancellations have not been
           judged yet, so treat them as indications, not results.
@@ -298,7 +353,7 @@ export function ChartView() {
           <p>No yoga conditions found.</p>
         )}
 
-        <h3>Kuja dosham check</h3>
+        <h3>{t.chart.kuja}</h3>
         <ul className="plain">
           {(['Lagnam', 'Chandrudu', 'Shukrudu'] as const).map((ref) => {
             const k = c.kuja_dosham_raw[ref];
@@ -314,11 +369,11 @@ export function ChartView() {
       </section>
 
       <section>
-        <h2>Bhava adhipatulu (house lords)</h2>
+        <h2>{t.chart.houseLords}</h2>
         <div className="table-wrap">
           <table>
             <thead>
-              <tr><th className="num">Bhavam</th><th>Rasi</th><th>Lord</th><th className="num">Lord sits in</th><th>Grahas in it</th></tr>
+              <tr><th className="num">{t.chart.col.bhavam}</th><th>{t.chart.col.rasi}</th><th>{t.chart.col.lord}</th><th className="num">{t.chart.col.lordSitsIn}</th><th>{t.chart.col.grahasInIt}</th></tr>
             </thead>
             <tbody>
               {Object.entries(c.house_lords).map(([h, l]) => (
@@ -327,7 +382,7 @@ export function ChartView() {
                   <td>{rasi(l.rasi)}</td>
                   <td>{graha(l.lord)}</td>
                   <td className="num">{ordinal(l.lord_in_house)}</td>
-                  <td>{l.occupants.join(', ') || '—'}</td>
+                  <td>{l.occupants.map((o) => name('graha', o)).join(', ') || '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -336,7 +391,7 @@ export function ChartView() {
       </section>
 
       <section className="method">
-        <h2>How this was computed</h2>
+        <h2>{t.common.howComputed}</h2>
         <p>
           {c.method.ayanamsa} ayanamsa, {c.method.houses} houses, {c.method.node} node, {c.method.ephemeris}. Engine{' '}
           {response.engine_version}. Lagnam changes sign if the birth time is off by about{' '}

@@ -1,46 +1,33 @@
 /**
- * Three reading languages (requirements §7 N4). Tenglish is the default for the
- * Telugu-speaking audience; graha names stay Telugu in every language.
+ * Site languages (decision D17, replacing D3 for the page chrome). The picker in the
+ * header stores the choice in a cookie so server and client render the same language.
+ * Headings, labels and panchangam names are translated; longer explanations stay English.
  */
-export const LOCALES = ['te-Latn', 'te', 'en'] as const;
+import { UI, type Dict } from './ui';
+
+export const LOCALES = ['en', 'hi', 'te', 'kn', 'ta'] as const;
 export type Locale = (typeof LOCALES)[number];
-export const DEFAULT_LOCALE: Locale = 'te-Latn';
+export const DEFAULT_LOCALE: Locale = 'en';
+export const LOCALE_COOKIE = 'gv_lang';
 
+/** Each language named in its own script, for the picker. */
 export const LOCALE_LABELS: Record<Locale, string> = {
-  'te-Latn': 'Tenglish',
-  te: 'తెలుగు',
   en: 'English',
+  hi: 'हिन्दी',
+  te: 'తెలుగు',
+  kn: 'ಕನ್ನಡ',
+  ta: 'தமிழ்',
 };
 
-type Messages = {
-  tagline: string;
-  start: string;
-  comingInPhase: (phase: number) => string;
-  disclaimer: string;
-};
+/** BCP 47 tags for Intl date formatting. */
+export const INTL_TAG: Record<Locale, string> = { en: 'en-IN', hi: 'hi-IN', te: 'te-IN', kn: 'kn-IN', ta: 'ta-IN' };
 
-export const MESSAGES: Record<Locale, Messages> = {
-  'te-Latn': {
-    tagline: 'Mee jatakam lo grahala maata: Andhra Parashari paddhati lo, adharalatho.',
-    start: 'Janma vivaralu ivvandi',
-    comingInPhase: (p) => `Ee page Phase ${p} lo vastundi.`,
-    disclaimer:
-      'Ee phalitalu jatakam lo soochanalu matrame; guidance kosam, saamskrutika aasakti kosam.',
-  },
-  te: {
-    tagline: 'మీ జాతకంలో గ్రహాల మాట: ఆంధ్ర పరాశరి పద్ధతిలో, ఆధారాలతో.',
-    start: 'జన్మ వివరాలు ఇవ్వండి',
-    comingInPhase: (p) => `ఈ పేజీ Phase ${p} లో వస్తుంది.`,
-    disclaimer: 'ఈ ఫలితాలు జాతకంలోని సూచనలు మాత్రమే; మార్గదర్శనం, సాంస్కృతిక ఆసక్తి కోసం.',
-  },
-  en: {
-    tagline: 'What the grahas say in your chart: Andhra Parashari method, with evidence.',
-    start: 'Enter birth details',
-    comingInPhase: (p) => `This page arrives in Phase ${p}.`,
-    disclaimer: 'Readings show chart indications only; for guidance and cultural interest.',
-  },
-};
-
-export function messages(locale: Locale = DEFAULT_LOCALE): Messages {
-  return MESSAGES[locale];
+export function toLocale(v: string | undefined | null): Locale {
+  return (LOCALES as readonly string[]).includes(v ?? '') ? (v as Locale) : DEFAULT_LOCALE;
 }
+
+export function dict(locale: Locale): Dict {
+  return UI[locale];
+}
+
+export type { Dict };
