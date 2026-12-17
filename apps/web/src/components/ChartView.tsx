@@ -15,6 +15,8 @@ import {
 import { postJson, useAccount } from '@/lib/account-client';
 import { useI18n } from '@/lib/i18n/client';
 import { ROUTES } from '@/lib/routes';
+import { isStale, refreshGuest } from '@/lib/use-chart';
+import { DASA } from '@/lib/i18n/ui-dasa';
 
 type Varga = 'D1' | 'D9' | 'D10';
 
@@ -105,7 +107,10 @@ export function ChartView() {
   useEffect(() => {
     try {
       const raw = sessionStorage.getItem(STORAGE_KEY);
-      setGuest(raw ? (JSON.parse(raw) as StoredChart) : null);
+      const g = raw ? (JSON.parse(raw) as StoredChart) : null;
+      setGuest(g);
+      // Recompute a chart saved on another day or before the dasa results (D23).
+      if (g && isStale(g)) refreshGuest(g).then((f) => { if (f) setGuest(f); });
     } catch {
       setGuest(null);
     }
@@ -158,7 +163,7 @@ export function ChartView() {
       <header className="chart-head">
         <h1>{t.pages.chart.title}</h1>
         <p>
-          Born {fmtDate(birth.date)} at {fmtTime(birth.time)} in {birth.place}
+          {birth.name ? <><b>{birth.name}</b> · </> : null}Born {fmtDate(birth.date)} at {fmtTime(birth.time)} in {birth.place}
           <br />
           <span className="muted">
             {birth.lat.toFixed(4)}°, {birth.lon.toFixed(4)}° · {birth.zone}, UTC{response.tz_offset_applied} applied ·
@@ -294,6 +299,10 @@ export function ChartView() {
         )}
         <p className="hint">Dasa years of {c.method.dasa_year_days} days. The first maha dasa starts before birth (its balance is shown above).</p>
       </section>
+
+      <p className="dasa-link">
+        <Link className="pill primary" href={ROUTES.dasas.path}>{DASA[locale].chartLink}</Link>
+      </p>
 
       <section>
         <h2>{t.chart.gochara}</h2>

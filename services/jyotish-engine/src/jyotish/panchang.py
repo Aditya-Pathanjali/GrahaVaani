@@ -111,6 +111,19 @@ def _yoga_angle(jd: float) -> tuple[float, float]:
 Angle = Callable[[float], tuple[float, float]]
 
 
+def _lagna_fn(lat: float, lon: float) -> Angle:
+    """Sidereal ascendant (Lahiri) at the place, with its rate in degrees per day (decision D20)."""
+    def asc(jd: float) -> float:
+        return _norm(swe.houses_ex(jd, lat, lon, b"W", swe.FLG_SIDEREAL)[1][0])
+
+    def fn(jd: float) -> tuple[float, float]:
+        h = 1e-4  # about 9 seconds
+        a = asc(jd)
+        rate = ((asc(jd + h) - a + 180.0) % 360.0 - 180.0) / h
+        return a, max(rate, 1.0)
+    return fn
+
+
 def _crossing(fn: Angle, target: float, jd: float) -> float:
     """Time near ``jd`` when the (always increasing) angle reaches ``target``."""
     for _ in range(60):
@@ -225,6 +238,9 @@ def panchang(date: dt.date, zone: str, lat: float, lon: float) -> dict:
     karanas = _segments(_tithi_angle, 6.0, sunrise, next_sunrise)
     moon_signs = _segments(_moon, 30.0, sunrise, next_sunrise)
     sun_signs = _segments(_sun, 30.0, sunrise, next_sunrise)
+    # Lagnam (rising sign) through the day. Far from the equator the ascendant stops rising
+    # evenly, so the table is given only up to 60 degrees latitude.
+    lagnas = _segments(_lagna_fn(lat, lon), 30.0, sunrise, next_sunrise) if abs(lat) <= 60.0 else []
 
     # Amanta month: named from the Sun's sign at the new moon that began it.
     t_angle = _tithi_angle(sunrise)[0]
@@ -315,6 +331,7 @@ def panchang(date: dt.date, zone: str, lat: float, lon: float) -> dict:
         "karana": ends(karanas, karana_name),
         "moon_rasi": ends(moon_signs, lambda i: {"name": RASIS[i]}),
         "sun_rasi": ends(sun_signs, lambda i: {"name": RASIS[i]}),
+        "lagna": ends(lagnas, lambda i: {"name": RASIS[i]}),
         "good_times": {"abhijit": abhijit, "amrita_kalam": amrita},
         "avoid_times": {
             "rahu_kalam": part(RAHU[weekday]),
