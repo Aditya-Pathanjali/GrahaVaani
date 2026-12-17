@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from jyotish import ENGINE_VERSION, snapshot
 from jyotish.chart import EngineRunError, run_chart
+from jyotish.dasa_phala import dasa_phala
 from jyotish.compat import NAKSHATRAS, BirthPartner, MoonPartner, Partner, run_match
 from jyotish.panchang import PanchangError, panchang
 from jyotish.today import day_reading
@@ -110,6 +111,8 @@ def chart(req: ChartRequest) -> dict:
         "zone": req.zone,
         "tz_offset_applied": format_offset(offset),
         "chart": result,
+        # Pros and cons of the running maha and antar dasa (decision D22); our code, not the vendor's.
+        "dasa_phala": dasa_phala(result),
     }
 
 

@@ -172,3 +172,35 @@ def test_styles_share_the_amanta_year_block() -> None:
     p = panchang(dt.date(2026, 12, 16), **HYD)
     assert p["calendars"]["amanta"]["masa"] == p["year"]["masa"]
     assert p["calendars"]["amanta"]["samvatsara"] == p["year"]["samvatsara"]
+
+
+# ---------- lagnam through the day (decision D20) ----------
+def test_lagna_table_covers_the_day_in_order() -> None:
+    p = panchang(dt.date(2026, 12, 17), **HYD)
+    lag = p["lagna"]
+    assert lag[0]["start"] <= p["sun"]["sunrise"] < lag[0]["end"]
+    assert lag[-1]["start"] < p["sun"]["next_sunrise"] <= lag[-1]["end"]
+    assert all(a["end"] == b["start"] for a, b in zip(lag, lag[1:]))
+    names = [x["name"] for x in lag]
+    rasis = ("Mesham", "Vrushabham", "Mithunam", "Karkatakam", "Simham", "Kanya",
+             "Tula", "Vruschikam", "Dhanussu", "Makaram", "Kumbham", "Meenam")
+    assert all(rasis.index(b) == (rasis.index(a) + 1) % 12 for a, b in zip(names, names[1:]))
+    assert 12 <= len(lag) <= 14
+
+
+def test_lagna_matches_the_birth_chart_engine() -> None:
+    """At the middle of each lagnam window, the vendor chart engine gives the same lagnam."""
+    p = panchang(dt.date(2026, 12, 17), **HYD)
+    for w in p["lagna"][1:-1]:
+        start, end = dt.datetime.fromisoformat(w["start"]), dt.datetime.fromisoformat(w["end"])
+        mid = start + (end - start) / 2
+        res = client.post("/v1/chart", json={
+            "date": mid.date().isoformat(), "time": mid.strftime("%H:%M:%S"), **HYD, "today": "2026-12-17",
+        })
+        assert res.status_code == 200, res.text
+        assert res.json()["chart"]["lagna"]["rasi"] == w["name"], mid
+
+
+def test_no_lagna_table_beyond_60_degrees() -> None:
+    p = panchang(dt.date(2026, 6, 1), zone="Europe/Oslo", lat=62.0, lon=10.0)
+    assert p["lagna"] == []

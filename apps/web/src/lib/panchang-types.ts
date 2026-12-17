@@ -30,6 +30,8 @@ export type Panchang = {
   karana: (Timed & { name: string; is_vishti: boolean })[];
   moon_rasi: (Timed & { name: string })[];
   sun_rasi: (Timed & { name: string })[];
+  /** Rising sign through the day (decision D20); empty beyond 60° latitude, missing from engines before D20. */
+  lagna?: (Timed & { name: string })[];
   good_times: { abhijit: Span | null; amrita_kalam: (Span & { nakshatra: string })[] };
   avoid_times: {
     rahu_kalam: Span;

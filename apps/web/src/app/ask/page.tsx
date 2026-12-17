@@ -1,10 +1,20 @@
 import type { Metadata } from 'next';
 
-import { PhasePlaceholder } from '@/components/PhasePlaceholder';
-import { ROUTES } from '@/lib/routes';
+import { AskView } from '@/components/AskView';
+import { getDict } from '@/lib/i18n/server';
+import { ASK } from '@/lib/i18n/ui-ask';
 
-export const metadata: Metadata = { title: ROUTES.ask.title };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: ASK[(await getDict()).locale].title };
+}
 
-export default function Page() {
-  return <PhasePlaceholder route="ask" />;
+export default async function Page() {
+  const q = ASK[(await getDict()).locale];
+  return (
+    <section>
+      <h1>{q.title}</h1>
+      <p className="lead">{q.lead}</p>
+      <AskView />
+    </section>
+  );
 }

@@ -8,8 +8,8 @@ import { useI18n } from '@/lib/i18n/client';
 import type { Panchang, PanchangPayload, Span } from '@/lib/panchang-types';
 
 export const PLACE_KEY = 'grahavaani:panchang-place';
-/** Bumped when the panchangam response changes shape, so day-long browser caches are not reused (D19). */
-const PANCH_API_VERSION = 'd19';
+/** Bumped when the panchangam response changes shape, so day-long browser caches are not reused (D19, D20). */
+const PANCH_API_VERSION = 'd20';
 /** Panchangam style (decision D19): how months and years are named. The astronomy is the same. */
 export type PanchStyle = 'amanta' | 'purnimanta' | 'tamil';
 const STYLES: PanchStyle[] = ['amanta', 'purnimanta', 'tamil'];
@@ -229,12 +229,13 @@ function CalendarLine({ p, style }: { p: Panchang; style: PanchStyle }) {
 }
 
 function Day({ p, placeLabel, now, dim, style }: { p: Panchang; placeLabel: string; now: number; dim: boolean; style: PanchStyle }) {
-  const { t, locale, name } = useI18n();
+  const { t, locale, name, rasi } = useI18n();
   const title = useDayTitle();
   const { avoidRows, goodRows } = useTimeRows(p);
   const d = p.date;
   const pakshaWord = (k: 'Shukla' | 'Krishna') => (k === 'Shukla' ? t.panch.shukla : t.panch.krishna).split(' ')[0];
   const isToday = Date.parse(p.sun.sunrise) <= now && now < Date.parse(p.sun.next_sunrise);
+  const lagnaNow = isToday ? p.lagna?.find((l) => Date.parse(l.start) <= now && now < Date.parse(l.end)) : undefined;
   const current = isToday
     ? [...avoidRows.flatMap((r) => r.spans.filter((s) => isNow(s, now)).map(() => ({ kind: 'avoid', name: r.name }))),
        ...goodRows.flatMap((r) => r.spans.filter((s) => isNow(s, now)).map(() => ({ kind: 'good', name: r.name })))]
@@ -260,6 +261,9 @@ function Day({ p, placeLabel, now, dim, style }: { p: Panchang; placeLabel: stri
           <b>{t.panch.rightNow}</b>{' '}
           {current.length ? current.map((c) => c.name).join(t.common.and) : t.panch.nothingRunning}
         </p>
+      )}
+      {isToday && lagnaNow && (
+        <p className="lagna-now">{t.panch.lagnaNow(name('rasi', lagnaNow.name), clock(lagnaNow.end, d))}</p>
       )}
 
       <section className="cards">
@@ -292,6 +296,33 @@ function Day({ p, placeLabel, now, dim, style }: { p: Panchang; placeLabel: stri
           </table>
         </div>
       </section>
+
+      {p.lagna && (
+        <section className="lagna-table">
+          <h2>{t.panch.lagnaTitle}</h2>
+          <p className="muted small">{t.panch.lagnaLead}</p>
+          {p.lagna.length === 0 ? (
+            <p className="muted">{t.panch.lagnaFar}</p>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr><th scope="col">{t.panch.lagnaCol.lagna}</th><th scope="col">{t.panch.lagnaCol.from}</th><th scope="col">{t.panch.lagnaCol.until}</th></tr>
+                </thead>
+                <tbody>
+                  {p.lagna.map((l) => (
+                    <tr key={l.start} className={lagnaNow?.start === l.start ? 'current' : undefined}>
+                      <td>{locale === 'en' ? rasi(l.name) : name('rasi', l.name)}{lagnaNow?.start === l.start && <> <span className="badge">{t.common.now}</span></>}</td>
+                      <td>{clock(l.start, d)}</td>
+                      <td>{clock(l.end, d)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
 
       <section className="two-col">
         <div>

@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 
 import { SignupForm } from '@/components/AuthForms';
 import { getDict } from '@/lib/i18n/server';
-import { devMailEnabled } from '@/lib/server/mail';
+import { accountsOpen, CLOSED_MESSAGE, devMailEnabled } from '@/lib/server/mail';
 import { currentUser } from '@/lib/server/session';
 
 export const dynamic = 'force-dynamic';
@@ -21,7 +21,7 @@ export default async function Page() {
       <div className="auth-card">
         <h1>{a.signup.title}</h1>
         <p className="lead">{a.signup.lead}</p>
-        <SignupForm devInbox={devMailEnabled()} />
+        {accountsOpen() ? <SignupForm devInbox={devMailEnabled()} /> : <p className="notice" lang="en">{CLOSED_MESSAGE}</p>}
         <p className="auth-switch">{a.signup.haveAccount} <Link href="/login">{a.nav.signIn}</Link></p>
       </div>
       <aside className="auth-benefits" aria-label="Why create an account">

@@ -124,3 +124,39 @@ def test_headline_uses_daylight_window() -> None:
     assert len(rd["windows"]) == 2
     assert rd["headline"]["window_start"] == "2026-01-01T08:00:00+05:30"
     assert dt.datetime.fromisoformat(rd["windows"][0]["start"]).hour == 6
+
+
+# ---------- house facing and birth lagnam for the Ask page (decision D21) ----------
+def test_house_facing_rule_table() -> None:
+    from jyotish.facing import house_facing
+    expected = {
+        "East": ("Mesham", "Simham", "Dhanussu"),
+        "South": ("Vrushabham", "Kanya", "Makaram"),
+        "West": ("Mithunam", "Tula", "Kumbham"),
+        "North": ("Karkatakam", "Vruschikam", "Meenam"),
+    }
+    for direction, rasis in expected.items():
+        for r in rasis:
+            f = house_facing(r)
+            assert f["direction"] == direction, r
+            assert tuple(f["rasis_with_this_direction"]) == rasis
+
+
+def test_house_facing_matches_vendor_marriage_table() -> None:
+    """The restated table must stay identical to the vendored marriage rules' direction table."""
+    import pathlib
+    from jyotish.facing import house_facing
+    text = (pathlib.Path(__file__).parents[1] / "vendor/skills/marriage/references/marriage_rules.md").read_text("utf-8")
+    rows = re.findall(r"^\| ([A-Za-z, ]+) \| (East|South|West|North) \|$", text, re.M)
+    assert len(rows) == 4
+    for rasis, direction in rows:
+        for r in rasis.split(", "):
+            assert house_facing(r)["direction"] == direction
+
+
+def test_today_reading_carries_lagna_and_facing() -> None:
+    rd = client.post("/v1/today", json={"birth": BIRTH, "day": "2026-12-19", "place": HYD}).json()["reading"]
+    direct = run_chart(date=BIRTH["date"], time=BIRTH["time"], tz_hours=5.5, lat=BIRTH["lat"],
+                       lon=BIRTH["lon"], today="2026-12-19", node="mean")
+    assert rd["lagna"]["rasi"] == direct["lagna"]["rasi"]
+    assert rd["house_facing"]["rasi"] == rd["janma"]["rasi"]

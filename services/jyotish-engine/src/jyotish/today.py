@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import datetime as dt
 
+from jyotish.facing import house_facing
 from jyotish.panchang import NAKSHATRAS, RASIS
 
 TARAS = (
@@ -158,6 +159,9 @@ def day_reading(chart: dict, pan: dict) -> dict:
     main = max(windows, key=daylight)
     return {
         "janma": chart["janma"],
+        # Birth lagnam and house facing (D21), for the Ask page; not used by the day verdict.
+        "lagna": {"rasi": chart["lagna"]["rasi"]} if "lagna" in chart else None,
+        "house_facing": house_facing(chart["janma"]["rasi"]),
         "headline": {"verdict": main["verdict"], "window_start": main["start"], "window_end": main["end"]},
         "windows": windows,
         "chandrashtamam_today": any(w["chandra"]["chandrashtamam"] for w in windows),

@@ -8,6 +8,13 @@ export function devMailEnabled(): boolean {
   return process.env.NODE_ENV !== 'production' && process.env.MAIL_MODE === 'dev';
 }
 
+/** New accounts and password resets need email; until a real sender exists they are open only in dev mode. */
+export function accountsOpen(): boolean {
+  return devMailEnabled();
+}
+
+export const CLOSED_MESSAGE = 'Creating accounts is not open yet on this test site. Everything else works without an account.';
+
 export function appUrl(path: string): string {
   return new URL(path, env('APP_URL')).toString();
 }

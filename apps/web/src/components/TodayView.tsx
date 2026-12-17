@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 
 import { localToday, PlaceSearch, type PlaceHit } from '@/components/BirthFields';
-import { STORAGE_KEY } from '@/components/BirthForm';
+import { BirthForm, STORAGE_KEY } from '@/components/BirthForm';
 import { clock, DayNav, PLACE_KEY, TimeList, Timeline, useDayTitle, useTimeRows } from '@/components/PanchangView';
-import { ProfileSwitcher } from '@/components/ProfilesManager';
+import { fmtClock, ProfileSwitcher } from '@/components/ProfilesManager';
 import { profilePlace, useAccount } from '@/lib/account-client';
 import type { StoredChart } from '@/lib/chart-types';
 import { fmtDate, ordinal } from '@/lib/glossary';
@@ -14,21 +14,25 @@ import { useI18n } from '@/lib/i18n/client';
 import { ROUTES } from '@/lib/routes';
 import type { DayReading, DayWindow, Quality, TodayPayload } from '@/lib/today-types';
 
-type Birth = { date: string; time: string; placeId: number; fold: 0 | 1 | null; place: PlaceHit };
+export type Birth = { name?: string; date: string; time: string; placeId: number; fold: 0 | 1 | null; place: PlaceHit };
 
-function readBirth(): Birth | 'missing' | 'old' {
+export function readBirth(): Birth | 'missing' | 'old' {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY);
     if (!raw) return 'missing';
-    const b = (JSON.parse(raw) as StoredChart).birth;
-    if (!b?.placeId) return 'old';
-    return {
-      date: b.date, time: b.time, placeId: b.placeId, fold: b.fold ?? null,
-      place: { id: b.placeId, label: b.place, lat: b.lat, lon: b.lon, tz: b.zone },
-    };
+    return birthFrom(JSON.parse(raw) as StoredChart);
   } catch {
     return 'missing';
   }
+}
+
+export function birthFrom(chart: StoredChart): Birth | 'old' {
+  const b = chart?.birth;
+  if (!b?.placeId) return 'old';
+  return {
+    name: b.name, date: b.date, time: b.time, placeId: b.placeId, fold: b.fold ?? null,
+    place: { id: b.placeId, label: b.place, lat: b.lat, lon: b.lon, tz: b.zone },
+  };
 }
 
 export function TodayView() {
@@ -46,6 +50,8 @@ export function TodayView() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [now, setNow] = useState(0);
+  /** Guest only: the birth form is open, empty ('new') or filled with the current details ('edit'). */
+  const [editing, setEditing] = useState<'new' | 'edit' | null>(null);
 
   useEffect(() => {
     const b = readBirth();
@@ -112,12 +118,25 @@ export function TodayView() {
       </div>
     );
   }
-  if (birth === 'missing' || birth === 'old') {
+  // Guest: details typed here replace the ones kept in this browser tab.
+  function applyDetails(chart: StoredChart) {
+    const b = birthFrom(chart);
+    if (typeof b === 'object') {
+      setGuest(b);
+      setEditing(null);
+      window.scrollTo(0, 0);
+    }
+  }
+  if (birth === 'missing' || birth === 'old' || editing) {
+    const current = typeof birth === 'object' && editing === 'edit' ? birth : null;
     return (
-      <div className="notice">
-        <p>{birth === 'old' ? t.today.enterAgain : t.today.enterFirst}</p>
-        <Link className="cta" href={`${ROUTES.birth.path}?next=today`}>{t.today.enterBirth}</Link>
-        <p className="hint">{a.profiles.saveNudge} <Link href="/signup">{a.nav.signUp}</Link> · <Link href="/login?next=/today">{a.nav.signIn}</Link></p>
+      <div className="panel">
+        <h2>{editing === 'new' ? a.profiles.anotherPerson : editing === 'edit' ? a.profiles.editDetails : t.today.enterBirth}</h2>
+        {!editing && <p className="muted">{birth === 'old' ? t.today.enterAgain : t.today.enterFirst}</p>}
+        <BirthForm key={editing ?? 'first'} onSaved={applyDetails} submitLabel={a.profiles.showReading}
+          initial={current ? { name: current.name, date: current.date, time: current.time, place: current.place } : undefined} />
+        {editing && <button type="button" className="secondary" onClick={() => setEditing(null)}>{a.profiles.cancel}</button>}
+        <p className="hint">{a.profiles.guestNote} <Link href="/signup">{a.nav.signUp}</Link> · <Link href="/login?next=/today">{a.nav.signIn}</Link></p>
       </div>
     );
   }
@@ -125,7 +144,17 @@ export function TodayView() {
   const shown = data && data.response.panchang.date === day && data.place.id === city?.id ? data : null;
   return (
     <div className="panchang today">
-      {active && <ProfileSwitcher label={a.profiles.readingFor} />}
+      {active ? (
+        <ProfileSwitcher label={a.profiles.readingFor} />
+      ) : (
+        <div className="profile-switcher guest-birth">
+          <p><b>{a.profiles.readingFor}:</b> {birth.name ? <><b>{birth.name}</b>, </> : null}{fmtDate(birth.date)} · {fmtClock(birth.time)} · {birth.place.label}</p>
+          <div className="guest-actions">
+            <button type="button" className="link-button" onClick={() => setEditing('edit')}>{a.profiles.editDetails}</button>
+            <button type="button" className="link-button" onClick={() => setEditing('new')}>{a.profiles.anotherPerson}</button>
+          </div>
+        </div>
+      )}
       <div className="panchang-controls">
         {city && <PlaceSearch key={city.id} place={city} onChange={chooseCity} label={t.today.whereToday} />}
         <DayNav day={day} setDay={setDay} min={birth.date} />

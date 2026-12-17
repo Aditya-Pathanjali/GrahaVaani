@@ -72,11 +72,15 @@ export type ChartResponse = {
   zone: string;
   tz_offset_applied: string;
   chart: ChartData;
+  /** Missing in charts stored before decision D22. */
+  dasa_phala?: DasaPhala;
 };
 
 /** What the birth form stores for the chart page (browser session only). */
 export type StoredChart = {
   birth: {
+    /** Optional name typed in the form; kept in this browser tab only, never sent to the server. */
+    name?: string;
     date: string;
     time: string;
     place: string;
@@ -97,3 +101,20 @@ export type ChartApiError = {
   message: string;
   candidates?: TimeCandidate[];
 };
+
+/** One factor of a dasa judgement (decision D22): weight +1 support, -1 caution, 0 note. */
+export type DasaFactor = { code: string; weight: number; graha?: string; houses?: number[]; house?: number; yoga?: string; dignity?: string; rasi?: string; state?: string; count?: number };
+export type DasaJudgement = {
+  lord: string; start: string; end: string; areas: number[]; placed: number; owns: number[];
+  factors: DasaFactor[]; score: number; tone: 'favourable' | 'mixed' | 'effort';
+};
+/** Pros and cons of the running maha dasa, antar dasa and pratyantaras, from rules.md §10 (decisions D22, D23). */
+export type FriendView = 'friend' | 'neutral' | 'enemy' | null;
+export type DasaPhala = {
+  method: string;
+  maha: DasaJudgement;
+  antar: DasaJudgement;
+  /** Missing before decision D23. */
+  friendship?: { maha_sees_antar: FriendView; antar_sees_maha: FriendView };
+  pratyantaras?: (DasaJudgement & { current: boolean })[];
+} | null;
