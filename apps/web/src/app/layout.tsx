@@ -4,12 +4,13 @@ import type { ReactNode } from 'react';
 
 import { AccountMenu } from '@/components/AccountMenu';
 import { LanguagePicker } from '@/components/LanguagePicker';
+import { NavLinks } from '@/components/NavLinks';
 import { AccountProvider } from '@/lib/account-client';
 import { dict } from '@/lib/i18n';
 import { I18nProvider } from '@/lib/i18n/client';
 import { getDict } from '@/lib/i18n/server';
 import type { Profile } from '@/lib/profile-types';
-import { NAV, ROUTES } from '@/lib/routes';
+import { ROUTES } from '@/lib/routes';
 import { listProfiles } from '@/lib/server/profiles';
 import { currentUser } from '@/lib/server/session';
 import './globals.css';
@@ -39,13 +40,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                   <AccountMenu />
                 </div>
               </div>
-              <nav aria-label="Main">
-                {NAV.map((k) => (
-                  <Link key={k} href={ROUTES[k].path}>
-                    {t.nav[k]}
-                  </Link>
-                ))}
-              </nav>
+              <NavLinks />
             </header>
             <main>{children}</main>
             <footer className="site">

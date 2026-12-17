@@ -39,21 +39,43 @@ export function TimeFields({
 }) {
   const ids = useId();
   const { t } = useI18n();
+  const minuteRef = useRef<HTMLInputElement>(null);
+  const secondRef = useRef<HTMLInputElement>(null);
   const set = (k: keyof TimeValue) => (v: string) => onChange({ ...value, [k]: v });
-  const digits = (k: 'hour' | 'minute' | 'second') => (e: React.ChangeEvent<HTMLInputElement>) =>
-    set(k)(e.target.value.replace(/\D/g, ''));
+  const digits = (k: 'minute' | 'second') => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const v = e.target.value.replace(/\D/g, '');
+    set(k)(v);
+    if (k === 'minute' && v.length === 2) secondRef.current?.select();
+  };
+  // A 24-hour entry is folded into 12-hour + AM/PM: 17 → 05 PM, 00 → 12 AM.
+  // Digits past the second (fast typing, or pasting "17:52") carry on into the minute.
+  function onHour(e: React.ChangeEvent<HTMLInputElement>) {
+    const all = e.target.value.replace(/\D/g, '');
+    const v = all.slice(0, 2);
+    const next: TimeValue = { ...value, hour: v };
+    if (all.length > 2) next.minute = all.slice(2, 4);
+    const h = Number(v);
+    if (v.length === 2 && h >= 13 && h <= 23) Object.assign(next, { hour: pad(h - 12), ampm: 'PM' });
+    else if (v.length === 2 && h === 0) Object.assign(next, { hour: '12', ampm: 'AM' });
+    onChange(next);
+    if (all.length > 2) minuteRef.current?.focus();
+    else if (v.length === 2) minuteRef.current?.select();
+  }
   return (
     <fieldset className="field">
       <legend>{legend ?? t.birth.timeOfBirth}</legend>
       <div className="time-row">
         <label className="sr-only" htmlFor={`${ids}-h`}>Hour</label>
-        <input id={`${ids}-h`} inputMode="numeric" placeholder="HH" maxLength={2} value={value.hour} onChange={digits('hour')} />
+        <input id={`${ids}-h`} inputMode="numeric" placeholder="HH" maxLength={5} value={value.hour} onChange={onHour}
+          onFocus={(e) => e.target.select()} />
         <span aria-hidden="true">:</span>
         <label className="sr-only" htmlFor={`${ids}-m`}>Minute</label>
-        <input id={`${ids}-m`} inputMode="numeric" placeholder="MM" maxLength={2} value={value.minute} onChange={digits('minute')} />
+        <input id={`${ids}-m`} ref={minuteRef} inputMode="numeric" placeholder="MM" maxLength={2} value={value.minute}
+          onChange={digits('minute')} onFocus={(e) => e.target.select()} />
         <span aria-hidden="true">:</span>
         <label className="sr-only" htmlFor={`${ids}-s`}>Second</label>
-        <input id={`${ids}-s`} inputMode="numeric" placeholder="SS" maxLength={2} value={value.second} onChange={digits('second')} />
+        <input id={`${ids}-s`} ref={secondRef} inputMode="numeric" placeholder="SS" maxLength={2} value={value.second}
+          onChange={digits('second')} onFocus={(e) => e.target.select()} />
         <div className="ampm" role="radiogroup" aria-label="AM or PM">
           {(['AM', 'PM'] as const).map((v) => (
             <label key={v} className={value.ampm === v ? 'on' : ''}>
