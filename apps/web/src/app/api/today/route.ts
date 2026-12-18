@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { engineToday } from '@/lib/engine';
 import { placeById } from '@/lib/places';
 import type { TodayPayload } from '@/lib/today-types';
+import { engineLimit } from '@/lib/server/guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,6 +26,8 @@ const Body = z
 
 /** POST /api/today (decision D16): birth details + day + city -> personal day reading. Never logs the body. */
 export async function POST(req: Request) {
+  const limited = await engineLimit(req, 'today', 300);
+  if (limited) return limited;
   const text = await req.text();
   if (text.length > 1024) return bad('Request too large.');
   let json: unknown;

@@ -1,11 +1,32 @@
 import type { NextConfig } from 'next';
 
+/**
+ * Security headers on every page and route. The CSP sets only what cannot break Next's inline
+ * scripts: no framing (clickjacking), no plugins, forms and <base> only to this site.
+ */
+const SECURITY_HEADERS = [
+  { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" },
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
+  { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async headers() {
+    return [{ source: '/:path*', headers: SECURITY_HEADERS }];
+  },
   // This repo keeps a hand-written CLAUDE.md at the root; don't let `next dev` add AGENTS.md files.
   agentRules: false,
-  // The GeoNames place list is read from disk at runtime by the place and chart API routes.
+  // The GeoNames place list is read from disk at runtime by the place and chart API routes,
+  // and by the profile routes (lib/server/profiles.ts) to look up a saved place.
   outputFileTracingIncludes: {
+    '/api/ask': ['./data/places.tsv'],
+    '/api/profiles': ['./data/places.tsv'],
+    '/api/profiles/**': ['./data/places.tsv'],
+    '/api/settings': ['./data/places.tsv'],
     '/api/places': ['./data/places.tsv'],
     '/api/chart': ['./data/places.tsv'],
     '/api/compatibility': ['./data/places.tsv'],

@@ -1,3 +1,5 @@
+import { createHmac } from 'node:crypto';
+
 import type { ChartApiError, ChartResponse } from './chart-types';
 import type { MatchResponse } from './match-types';
 import { optionalEnv } from './env';
@@ -5,8 +7,9 @@ import type { PanchangResponse } from './panchang-types';
 import type { TodayResponse } from './today-types';
 
 /**
- * Server-only client for the private jyotish engine. Phase 3 adds HMAC request
- * signing and types generated from the engine's OpenAPI spec (requirements §4 E12).
+ * Server-only client for the private jyotish engine. Requests are signed with HMAC-SHA256 when
+ * ENGINE_SIGNING_SECRET is set (requirements §4 E12, decision D27); the engine checks the same secret.
+ * Types generated from the engine's OpenAPI spec arrive in Phase 3.
  */
 const DEFAULT_ENGINE_URL = 'http://127.0.0.1:8787';
 
@@ -73,13 +76,23 @@ export function engineToday(
   return enginePost<TodayResponse>('/v1/today', req, 30_000);
 }
 
+/** Headers proving the request comes from this app: see services/jyotish-engine/src/jyotish/api/signing.py. */
+function signedHeaders(method: string, path: string, body: string): Record<string, string> {
+  const secret = optionalEnv('ENGINE_SIGNING_SECRET');
+  if (!secret) return {};
+  const ts = String(Math.floor(Date.now() / 1000));
+  const sig = createHmac('sha256', secret).update(`${ts}.${method}.${path}.`).update(body).digest('hex');
+  return { 'x-gv-timestamp': ts, 'x-gv-signature': sig };
+}
+
 async function enginePost<T>(path: string, req: unknown, timeoutMs: number): Promise<EngineResult<T>> {
   let res: Response;
+  const payload = JSON.stringify(req);
   try {
     res = await fetch(`${engineUrl()}${path}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(req),
+      headers: { 'content-type': 'application/json', ...signedHeaders('POST', path, payload) },
+      body: payload,
       cache: 'no-store',
       signal: AbortSignal.timeout(timeoutMs),
     });

@@ -1,0 +1,22 @@
+# Local development database only (decision D24). The live site uses Neon or another hosted Postgres.
+# Start: npm run db:up   ·   Apply the schema: npm run db:migrate   ·   Stop: docker compose down
+# The password below is for this local container only; never reuse it anywhere else.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: grahavaani
+      POSTGRES_PASSWORD: grahavaani-local
+      POSTGRES_DB: grahavaani
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U grahavaani -d grahavaani"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pgdata:

@@ -5,6 +5,7 @@ import { engineCompatibility, type PartnerIn } from '@/lib/engine';
 import { NAKSHATRAS, fmtDate, fmtTime } from '@/lib/glossary';
 import type { MatchPayload, MatchResponse } from '@/lib/match-types';
 import { placeById } from '@/lib/places';
+import { engineLimit } from '@/lib/server/guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -90,6 +91,8 @@ function stripVarna(res: MatchResponse): MatchResponse {
 
 /** POST /api/compatibility: two people -> porutham from the engine. Never logs the body. */
 export async function POST(req: Request) {
+  const limited = await engineLimit(req, 'match', 150);
+  if (limited) return limited;
   const text = await req.text();
   if (text.length > 2048) return bad('Request too large.', 413);
 

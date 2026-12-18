@@ -31,7 +31,7 @@ export type AskReply = { facts: Facts; place: { id: number; label: string } };
  * Birth details are used to call the engine and are never returned or logged.
  */
 export async function POST(req: Request) {
-  if (!allow(`ask:${clientIp(req)}`, 120, 3600)) return fail(429, 'slow_down', 'Too many questions for now. Please try again in a while.');
+  if (!await allow(`ask:${clientIp(req)}`, 120, 3600)) return fail(429, 'slow_down', 'Too many questions for now. Please try again in a while.');
   const read = await readBody(req, Body, 1024);
   if ('response' in read) return read.response;
   const { tool, birth, cityId, day } = read.data;

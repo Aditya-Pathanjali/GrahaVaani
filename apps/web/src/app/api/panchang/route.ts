@@ -3,9 +3,12 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { enginePanchang } from '@/lib/engine';
 import type { PanchangPayload } from '@/lib/panchang-types';
 import { placeById } from '@/lib/places';
+import { engineLimit } from '@/lib/server/guard';
 
 /** Daily panchangam (decision D15): GET /api/panchang?date=2026-12-16&place=1269843. No personal data. */
 export async function GET(req: NextRequest) {
+  const limited = await engineLimit(req, 'panchang', 600);
+  if (limited) return limited;
   const q = req.nextUrl.searchParams;
   const date = q.get('date') ?? '';
   const placeId = Number(q.get('place'));

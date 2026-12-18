@@ -70,7 +70,7 @@ button.secondary { margin: 0.25rem 0.5rem 0 0; padding: 0.5rem 0.8rem; border: 1
 /* results */
 .chart-head { display: grid; gap: 0.25rem; margin: 1.25rem 0 0.5rem; }
 .chart-head h1, .chart-head p { margin: 0; }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.75rem; margin-top: 1.25rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr)); gap: 0.75rem; margin-top: 1.25rem; }
 .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 0.8rem 0.9rem; }
 .card h2 { margin: 0 0 0.3rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
 .card p { margin: 0; font-size: 0.9rem; }
@@ -112,7 +112,7 @@ ul.yogas li { padding: 0.15rem 0; }
 .small { font-size: 0.85rem; }
 select { font: inherit; padding: 0.5rem 0.6rem; border: 1px solid #cdbd9f; border-radius: 6px; background: #fff; color: var(--fg); }
 .match-form { display: grid; gap: 1rem; margin-top: 1.5rem; }
-.people { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1rem; }
+.people { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 1rem; }
 .person { display: grid; gap: 1rem; align-content: start; border: 1px solid var(--line); border-radius: 10px; padding: 1rem; background: #fffdf8; min-width: 0; }
 .person > legend { font-weight: 700; padding: 0 0.4rem; }
 .mode-switch { display: inline-flex; flex-wrap: wrap; border: 1px solid #cdbd9f; border-radius: 6px; overflow: hidden; justify-self: start; }
@@ -126,7 +126,7 @@ select { font: inherit; padding: 0.5rem 0.6rem; border: 1px solid #cdbd9f; borde
 .check input { margin-top: 0.25rem; width: 1.1rem; height: 1.1rem; accent-color: var(--accent); }
 .match-result { margin-top: 2.5rem; border-top: 2px solid var(--line); padding-top: 0.5rem; }
 .result-title { font-size: 1.5rem; }
-.cards.two { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.cards.two { grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
 .card h3 { margin: 0 0 0.3rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
 .card p + p { margin-top: 0.25rem; }
 .score-head { display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap; margin-top: 1.5rem; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 1rem; }
@@ -148,7 +148,7 @@ ul.checks li { padding: 0.45rem 0.7rem; border-radius: 6px; border-left: 4px sol
 ul.checks li.good { border-left-color: #3c8d4f; }
 ul.checks li.bad { border-left-color: #b8341c; }
 ul.checks li.neutral { border-left-color: #c9a227; }
-.two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 1.5rem; }
+.two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 0 1.5rem; }
 ul.items { padding-left: 1.1rem; }
 ul.items li { padding: 0.2rem 0; }
 ul.items.good li::marker { color: #3c8d4f; }
@@ -156,7 +156,7 @@ ul.items.flaw li::marker { color: #b8341c; }
 .arith { background: #fff; border: 1px dashed #cdbd9f; border-radius: 6px; padding: 0.6rem 0.8rem; font-size: 0.9rem; }
 
 /* ---------- panchangam (D15) ---------- */
-.panchang-controls { display: grid; grid-template-columns: minmax(14rem, 2fr) minmax(10rem, 1fr); gap: 0.75rem 1rem; align-items: start; margin-top: 1.25rem; }
+.panchang-controls { display: grid; grid-template-columns: minmax(min(14rem, 100%), 2fr) minmax(min(10rem, 100%), 1fr); gap: 0.75rem 1rem; align-items: start; margin-top: 1.25rem; }
 .panchang-controls .day-nav { grid-column: 1 / -1; display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .day-nav button { font: inherit; padding: 0.45rem 0.9rem; border: 1px solid #cdbd9f; border-radius: 6px; background: #fff; cursor: pointer; }
 .day-nav button:hover { border-color: var(--accent); }
@@ -199,7 +199,7 @@ table.limbs th { text-align: left; white-space: nowrap; width: 11rem; font-weigh
 .verdict-card p { margin: 0.2rem 0; }
 .verdict-title { font-size: 1.4rem; font-weight: 800; }
 .verdict-title span[lang='te'] { font-weight: 500; color: var(--muted); margin-left: 0.4rem; font-size: 1.1rem; }
-.windows { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.75rem; }
+.windows { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 0.75rem; }
 .window { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 0.75rem 0.9rem; }
 .window p { margin: 0.15rem 0; }
 .window ul { margin: 0.4rem 0 0; }
@@ -295,7 +295,7 @@ input[type='email'], input[type='password'] { font: inherit; padding: 0.55rem 0.
 
 .home-hello { padding: 1.5rem 0 0.5rem; }
 .home-hello h1 { margin: 0 0 0.25rem; }
-.quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.85rem; margin: 1.25rem 0; }
+.quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); gap: 0.85rem; margin: 1.25rem 0; }
 .quick a { display: grid; gap: 0.3rem; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.1rem; text-decoration: none; color: var(--fg); }
 .quick a:hover { border-color: #e7a77b; }
 .quick a b { color: var(--accent); font-size: 1.05rem; }
@@ -502,3 +502,47 @@ tbody tr.total-row td, tbody tr.total-row:hover td { background: #f5ecdd; }
   .ampm { margin-left: 0.25rem; }
   .ampm label { padding: 0.5rem 0.65rem; }
 }
+
+/* ---------- chart versions inside a profile (D26) ---------- */
+.chart-versions { margin-top: 0.75rem; padding-top: 0.6rem; border-top: 1px dashed var(--line); }
+.chart-versions > p { margin: 0 0 0.35rem; }
+.version-list { list-style: none; margin: 0 0 0.5rem; padding: 0; display: grid; gap: 0.4rem; }
+.version { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem 0.75rem;
+  padding: 0.45rem 0.65rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.version.current { border-color: var(--accent, #b45309); box-shadow: inset 3px 0 0 var(--accent, #b45309); }
+.version .chip { margin-left: 0.4rem; }
+.version .profile-actions { margin: 0; }
+.version-form { margin-top: 0.5rem; padding: 0.75rem; border: 1px solid var(--line); border-radius: 10px; background: #fffdf8; }
+.version-form h3 { margin: 0 0 0.5rem; font-size: 1rem; }
+
+/* ---------- settings (D27) ---------- */
+html[data-text-size='large'] { font-size: 112.5%; }
+html[data-text-size='xlarge'] { font-size: 125%; }
+.settings .panel fieldset { border: 0; padding: 0; margin: 0 0 0.9rem; }
+.settings .panel legend, .settings .label-like { font-weight: 600; margin-bottom: 0.35rem; display: block; }
+.settings .check { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0.3rem 0; }
+.segmented { display: inline-flex; width: fit-content; max-width: 100%; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: #fff; }
+.segmented label { padding: 0.4rem 0.9rem; cursor: pointer; border-right: 1px solid var(--line); }
+.segmented label:last-child { border-right: 0; }
+.segmented label.on { background: var(--accent); color: #fff; }
+.segmented input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.segmented label:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+.account-links .gear { font-size: 1.15rem; text-decoration: none; line-height: 1; }
+
+/* Narrow phones, and large text: keep the header inside the screen (no sideways scrolling). */
+@media (max-width: 480px) {
+  header.site .site-top { gap: 0.5rem; }
+  header.site .brand { font-size: 1.1rem; min-width: 0; }
+  .site-tools { min-width: 0; gap: 0.4rem; }
+  .lang-picker > span[aria-hidden='true'] { display: none; }
+  .lang-picker select { padding: 0.25rem 0.3rem; max-width: 6.5rem; }
+  .account-links { gap: 0.4rem; }
+  .account-links .pill { padding-inline: 0.6rem; }
+}
+@media (max-width: 360px) {
+  header.site .brand::before { display: none; }
+}
+/* Long option texts (time zones, styles) must not widen the page. */
+select, input, textarea { max-width: 100%; }
+.settings select { width: 100%; }
+.settings .check { min-width: 0; overflow-wrap: anywhere; }

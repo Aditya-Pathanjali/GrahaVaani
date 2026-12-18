@@ -5,11 +5,13 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { STORAGE_KEY } from '@/components/BirthForm';
+import { ChartVersionPicker, ChartVersions } from '@/components/ChartVersions';
 import { EMPTY_DRAFT, ProfileEditor, type ProfileDraft } from '@/components/ProfileEditor';
 import { from24h, postJson, useAccount } from '@/lib/account-client';
 import type { StoredChart } from '@/lib/chart-types';
 import { fmtDate } from '@/lib/glossary';
 import { useI18n } from '@/lib/i18n/client';
+import { LOGIN } from '@/lib/i18n/ui-login';
 import type { Profile } from '@/lib/profile-types';
 import { ROUTES } from '@/lib/routes';
 
@@ -34,8 +36,8 @@ function guestDraft(): ProfileDraft | undefined {
 }
 
 export function ProfilesManager({ welcome }: { welcome: boolean }) {
-  const { a } = useI18n();
-  const { profiles, setActive } = useAccount();
+  const { a, locale } = useI18n();
+  const { me, profiles, setActive } = useAccount();
   const router = useRouter();
   const [mode, setMode] = useState<'list' | 'add' | string>(profiles.length ? 'list' : 'add');
   const [initial, setInitial] = useState<ProfileDraft | undefined>(undefined);
@@ -68,7 +70,7 @@ export function ProfilesManager({ welcome }: { welcome: boolean }) {
   if (!profiles.length) {
     return (
       <>
-        {welcome && <p className="success" role="status">✓ Your email is confirmed and you are signed in.</p>}
+        {welcome && me && <p className="success" role="status">{LOGIN[locale].welcomeReady(me.login)}</p>}
         <section className="panel">
           <h2>{a.profiles.addFirst}</h2>
           <p className="muted">{a.profiles.empty}</p>
@@ -110,6 +112,7 @@ export function ProfilesManager({ welcome }: { welcome: boolean }) {
                 {!p.isDefault && <button type="button" className="link-button" onClick={() => makeDefault(p)}>{a.profiles.makeDefault}</button>}
                 <button type="button" className="link-button danger" onClick={() => remove(p)}>{a.profiles.delete}</button>
               </div>
+              <ChartVersions profile={p} />
             </div>
           </li>
         ))}
@@ -134,6 +137,7 @@ export function ProfileSwitcher({ label }: { label: string }) {
           ))}
         </select>
       </label>
+      <ChartVersionPicker profile={active} />
       <Link href={ROUTES.profiles.path}>{a.profiles.manage}</Link>
     </div>
   );

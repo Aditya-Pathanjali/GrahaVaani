@@ -19,7 +19,7 @@ export default async function Page() {
     <section>
       <h1>{a.account.title}</h1>
       <p className="lead">{a.account.lead}</p>
-      <AccountSettings email={user.email} />
+      <AccountSettings login={user.login} />
     </section>
   );
 }

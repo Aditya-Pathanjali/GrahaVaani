@@ -17,6 +17,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from jyotish import ENGINE_VERSION, snapshot
+from jyotish.api.signing import SignatureMiddleware
 from jyotish.chart import EngineRunError, run_chart
 from jyotish.dasa_phala import dasa_phala
 from jyotish.compat import NAKSHATRAS, BirthPartner, MoonPartner, Partner, run_match
@@ -34,6 +35,8 @@ app = FastAPI(
     docs_url=None,  # private service: no public docs UI
     redoc_url=None,
 )
+# Only apps/web may call the engine: requests must be signed when ENGINE_SIGNING_SECRET is set.
+app.add_middleware(SignatureMiddleware)
 
 
 @app.get("/v1/health")

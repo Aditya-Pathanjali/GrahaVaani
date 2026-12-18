@@ -17,6 +17,7 @@ export const ROUTES = {
   profiles: { path: '/profiles', title: 'Profiles', phase: 6, nav: false },
   history: { path: '/history', title: 'Readings History', phase: 6, nav: false },
   account: { path: '/account', title: 'Account & Privacy', phase: 5, nav: false },
+  settings: { path: '/settings', title: 'Settings', phase: 6, nav: false },
   terms: { path: '/terms', title: 'Terms', phase: 6, nav: false },
   privacy: { path: '/privacy', title: 'Privacy Policy', phase: 6, nav: false },
 } as const satisfies Record<string, SiteRoute>;
