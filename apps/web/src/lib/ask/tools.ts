@@ -5,15 +5,30 @@
  * birth date, time or place: in step C2 they are what the AI sees, and nothing else.
  * Pure functions, shared by the server route and the page.
  */
+import type { Activity, MuhurtamResponse } from '@/lib/muhurtam-types';
 import type { Panchang, Span } from '@/lib/panchang-types';
 import type { Direction, Quality, TodayResponse, Verdict } from '@/lib/today-types';
 
-export const TOOLS = ['house_facing', 'my_basics', 'day_for_me', 'panchang_today', 'lagnam_now', 'match'] as const;
+/** Good-days questions (decision D29, personal mode), one per activity group the owner chose. */
+export const GOOD_TOOLS = ['good_vehicle', 'good_house', 'good_business', 'good_child'] as const;
+export type GoodTool = (typeof GOOD_TOOLS)[number];
+export const GOOD_ACTIVITY: Record<GoodTool, Activity> = {
+  good_vehicle: 'vehicle', good_house: 'gruhapravesam', good_business: 'business_start', good_child: 'annaprasana',
+};
+/** How far ahead the Ask answer looks; the Good Days page offers up to 180. */
+export const GOOD_ASK_DAYS = 60;
+
+export const TOOLS = ['house_facing', 'my_basics', 'day_for_me', 'panchang_today', 'lagnam_now', 'match', ...GOOD_TOOLS] as const;
 export type ToolId = (typeof TOOLS)[number];
+
+export function isGoodTool(t: ToolId): t is GoodTool {
+  return (GOOD_TOOLS as readonly string[]).includes(t);
+}
 
 /** Tools that need the person's birth details; the others need only a city and a day. */
 export const NEEDS_BIRTH: Record<ToolId, boolean> = {
   house_facing: true, my_basics: true, day_for_me: true, panchang_today: false, lagnam_now: false, match: false,
+  good_vehicle: true, good_house: true, good_business: true, good_child: true,
 };
 
 type Named = { name: string; start: string; end: string };
@@ -37,7 +52,21 @@ export type Facts =
       sunrise: string; sunset: string; rahu_kalam: Span; yamagandam: Span; abhijit: Span | null;
     }
   | { tool: 'lagnam_now'; date: string; at: string; current: Named | null; next: Named | null }
-  | { tool: 'match' };
+  | { tool: 'match' }
+  | {
+      tool: GoodTool; activity: Activity; from: string; days: number; count: number;
+      /** The first few good days by date, each with its first good hours. */
+      next: { date: string; start: string; end: string }[];
+    };
+
+/** The next good days, by date, from the engine's good-days answer (no birth data in it). */
+export function goodFacts(tool: GoodTool, r: MuhurtamResponse): Facts {
+  const byDate = [...r.suitable].sort((x, y) => x.date.localeCompare(y.date));
+  return {
+    tool, activity: GOOD_ACTIVITY[tool], from: r.from, days: r.days, count: r.suitable.length,
+    next: byDate.slice(0, 3).map((d) => ({ date: d.date, start: d.windows[0].start, end: d.windows[0].end })),
+  };
+}
 
 /** The moment the answer is about: now if it falls in the panchangam day, else sunrise. */
 function momentIn(p: Panchang, nowMs: number): number {

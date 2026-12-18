@@ -15,6 +15,35 @@ const NEVER = [
 ];
 
 const WORDS: Record<ToolId, string[]> = {
+  good_vehicle: [
+    'vehicle', ' car ', ' car?', ' cars', ' bike', 'scooter', 'vahana', 'vahan',
+    'వాహన', 'కారు', 'బైక్', 'బండి',
+    'वाहन', 'गाड़ी', 'कार ', 'बाइक',
+    'ವಾಹನ', 'ಕಾರು', 'ಬೈಕ್',
+    'வாகன', 'கார் ', 'பைக்',
+  ],
+  good_house: [
+    'gruhapravesh', 'gruha pravesh', 'griha pravesh', 'grihapravesh', 'house warming', 'housewarming', 'new house', 'move house',
+    'shift house', 'house shift', 'moving house', 'shifting',
+    'గృహప్రవేశ', 'గృహ ప్రవేశ', 'కొత్త ఇల్లు', 'కొత్త ఇంటి', 'ఇల్లు మార',
+    'गृह प्रवेश', 'गृहप्रवेश', 'नया घर', 'नए घर', 'घर बदल',
+    'ಗೃಹಪ್ರವೇಶ', 'ಹೊಸ ಮನೆ', 'ಮನೆ ಬದಲ',
+    'கிரகப்பிரவேச', 'புதுமனை', 'புதிய வீடு', 'வீடு மாற',
+  ],
+  good_business: [
+    'business', 'shop', 'new work', 'new job', 'start work', 'join job', 'joining', 'company', 'office opening', 'vyapar',
+    'వ్యాపార', 'కొత్త పని', 'దుకాణ', 'షాపు', 'ఉద్యోగంలో చేర',
+    'व्यापार', 'व्यवसाय', 'दुकान', 'नया काम', 'नौकरी ज्वाइन',
+    'ವ್ಯಾಪಾರ', 'ಅಂಗಡಿ', 'ಹೊಸ ಕೆಲಸ',
+    'வியாபார', 'கடை', 'தொழில் தொட', 'புதிய வேலை',
+  ],
+  good_child: [
+    'annaprasan', 'anna prasan', 'aksharabhyas', 'akshara', 'vidyarambh', 'school', 'first rice',
+    'అన్నప్రాశన', 'అక్షరాభ్యాస', 'బడి', 'పాఠశాల', 'స్కూల్',
+    'अन्नप्राशन', 'अक्षराभ्यास', 'विद्यारंभ', 'स्कूल',
+    'ಅನ್ನಪ್ರಾಶನ', 'ಅಕ್ಷರಾಭ್ಯಾಸ', 'ಶಾಲೆ',
+    'அன்னப்பிராசன', 'அட்சராப்பியாச', 'வித்யாரம்ப', 'பள்ளி',
+  ],
   house_facing: [
     'facing', 'face', 'vastu', 'vaastu', 'direction', 'door', 'entrance', 'house', 'home', 'griha', 'mukham',
     'దిక్కు', 'ముఖ', 'వాస్తు', 'ఇల్లు', 'ఇంటి', 'గృహ', 'ద్వార',
@@ -61,7 +90,7 @@ const MINE = ['my ', 'birth', 'janma', 'నా ', 'నా', 'जन्म', 'म
 const NOW = ['now', 'current', 'running', 'present', 'ఇప్పుడు', 'ప్రస్తుత', 'अभी', 'वर्तमान', 'ಈಗ', 'ಪ್ರಸ್ತುತ', 'இப்போ', 'தற்போ'];
 
 /** Earlier wins a tie: the more specific topics first. */
-const ORDER: ToolId[] = ['house_facing', 'match', 'lagnam_now', 'day_for_me', 'panchang_today', 'my_basics'];
+const ORDER: ToolId[] = ['good_house', 'good_vehicle', 'good_business', 'good_child', 'house_facing', 'match', 'lagnam_now', 'day_for_me', 'panchang_today', 'my_basics'];
 
 export type Route = { kind: 'tool'; tool: ToolId } | { kind: 'never' } | { kind: 'unknown' };
 

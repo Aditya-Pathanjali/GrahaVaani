@@ -23,6 +23,7 @@ from jyotish.dasa_phala import dasa_phala
 from jyotish.compat import NAKSHATRAS, BirthPartner, MoonPartner, Partner, run_match
 from jyotish.panchang import PanchangError, panchang
 from jyotish.today import day_reading
+from jyotish import muhurtam as mu
 from jyotish.timezone import TimeResolutionError, format_offset, resolve_offset
 
 AYANAMSA = "Lahiri (SIDM_LAHIRI)"
@@ -274,4 +275,56 @@ def today_for_you(req: TodayRequest) -> dict:
         "tz_offset_applied": format_offset(offset),
         "reading": day_reading(chart, pan),
         "panchang": pan,
+    }
+
+
+# ---------- good days finder (decision D29) ----------
+class MuhurtamRequest(BaseModel):
+    """Birth details, the place of the event, the first day and how many days to search."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    birth: BirthIn
+    place: PlaceIn
+    start: dt.date
+    days: int = Field(default=mu.DEFAULT_DAYS, ge=1, le=mu.MAX_DAYS)
+    activity: Literal[mu.ACTIVITIES] | None = None  # type: ignore[valid-type]
+    node: Literal["mean", "true"] = "mean"
+
+
+@app.post("/v1/muhurtam")
+def good_days(req: MuhurtamRequest) -> dict:
+    """Personal good days; an activity's own rules apply only once its block is sourced and reviewed."""
+    b = req.birth
+    _check_dates(b.date, req.start)
+    local, offset = _local_and_offset(b.date, b.time, b.zone, b.fold)
+    try:
+        chart = run_chart(
+            date=b.date.isoformat(), time=local.strftime("%H:%M:%S"),
+            tz_hours=offset.total_seconds() / 3600.0, lat=b.lat, lon=b.lon,
+            today=req.start.isoformat(), node=req.node,
+        )
+    except EngineRunError as exc:
+        raise _error(500, "engine_failed", str(exc)) from exc
+
+    rules = mu.load_rules()
+    block = rules.get(req.activity or "", {})
+    mode = "activity" if req.activity and mu.ready(block) else "personal"
+    use = {**mu.PERSONAL, **{k: v for k, v in block.items() if k not in ("source", "reviewed_by")}} if mode == "activity" else mu.PERSONAL
+    try:
+        found = mu.find_days(use, {"zone": req.place.zone, "lat": req.place.lat, "lon": req.place.lon},
+                             req.start, req.days, mu.person_from_chart(chart))
+    except PanchangError as exc:
+        raise _error(422, exc.error, exc.message) from exc
+    except mu.MuhurtamError as exc:
+        raise _error(422, exc.code, str(exc)) from exc
+
+    return {
+        "engine_version": ENGINE_VERSION,
+        "mode": mode,
+        "activity": req.activity,
+        "source": block.get("source") if mode == "activity" else None,
+        "birth_star": chart["janma"]["nakshatra"],
+        "birth_rasi": chart["janma"]["rasi"],
+        **found,
     }
