@@ -9,6 +9,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!sameOrigin(req)) return fail(403, 'forbidden', 'Request blocked.');
   const user = await currentUser();
   if (!user) return fail(401, 'signed_out', 'Please sign in.');
-  if (!setDefault(user.id, (await params).id)) return fail(404, 'not_found', 'Profile not found.');
+  if (!await setDefault(user.id, (await params).id)) return fail(404, 'not_found', 'Profile not found.');
   return ok();
 }

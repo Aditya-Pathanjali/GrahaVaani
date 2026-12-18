@@ -15,7 +15,7 @@ export function HomeHello() {
   if (!me) return null;
   // Greet the account owner (the default profile), not the family member viewed last.
   const owner = profiles.find((p) => p.isDefault) ?? profiles[0];
-  const who = owner?.name ?? me.email.split('@')[0];
+  const who = owner?.name ?? me.login.split('@')[0];
 
   return (
     <section className="home-hello">

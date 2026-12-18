@@ -4,13 +4,16 @@ import type { ReactNode } from 'react';
 
 import { AccountMenu } from '@/components/AccountMenu';
 import { LanguagePicker } from '@/components/LanguagePicker';
+import { NavLinks } from '@/components/NavLinks';
 import { AccountProvider } from '@/lib/account-client';
 import { dict } from '@/lib/i18n';
 import { I18nProvider } from '@/lib/i18n/client';
 import { getDict } from '@/lib/i18n/server';
 import type { Profile } from '@/lib/profile-types';
-import { NAV, ROUTES } from '@/lib/routes';
+import { ROUTES } from '@/lib/routes';
 import { listProfiles } from '@/lib/server/profiles';
+import { getSettings } from '@/lib/server/settings';
+import { SettingsProvider } from '@/lib/settings-client';
 import { currentUser } from '@/lib/server/session';
 import './globals.css';
 
@@ -22,12 +25,15 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const { locale, t } = await getDict();
   const user = await currentUser();
-  const profiles: Profile[] = user ? listProfiles(user.id) : [];
+  const profiles: Profile[] = user ? await listProfiles(user.id) : [];
+  // Settings are display-only: if they cannot be read (e.g. migration 003 not run yet), use the defaults.
+  const saved = user ? await getSettings(user.id).catch(() => null) : null;
   return (
-    <html lang={locale}>
+    <html lang={locale} data-text-size={saved?.textSize ?? 'normal'}>
       <body>
         <I18nProvider locale={locale}>
-        <AccountProvider me={user ? { email: user.email } : null} profiles={profiles}>
+        <AccountProvider me={user ? { login: user.login } : null} profiles={profiles}>
+        <SettingsProvider signedIn={!!user} saved={saved}>
           <div className="shell">
             <header className="site">
               <div className="site-top">
@@ -39,13 +45,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                   <AccountMenu />
                 </div>
               </div>
-              <nav aria-label="Main">
-                {NAV.map((k) => (
-                  <Link key={k} href={ROUTES[k].path}>
-                    {t.nav[k]}
-                  </Link>
-                ))}
-              </nav>
+              <NavLinks />
             </header>
             <main>{children}</main>
             <footer className="site">
@@ -56,6 +56,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               </p>
             </footer>
           </div>
+        </SettingsProvider>
         </AccountProvider>
         </I18nProvider>
       </body>

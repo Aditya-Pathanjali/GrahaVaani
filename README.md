@@ -22,18 +22,28 @@ docs/
 
 ## Run locally
 
-Requires Node ≥ 22.12, npm, and [uv](https://docs.astral.sh/uv/).
+Requires Node ≥ 22.12, npm, [uv](https://docs.astral.sh/uv/) and a Postgres database: either Docker (below) or,
+without Docker, a free Neon database: put its connection string in `DATABASE_URL` and skip `npm run db:up`.
 
 ```
+# first time: settings and database (repo root)
+cp apps/web/.env.example apps/web/.env.local   # then set BIRTH_DATA_KEY (command in the file)
+npm install
+npm run db:up        # Postgres 17 in Docker, on 127.0.0.1:5432
+npm run db:migrate   # creates or updates the tables
+
 # engine (terminal 1)
 cd services/jyotish-engine
 uv sync
 uv run uvicorn jyotish.api.app:app --host 127.0.0.1 --port 8787
 
 # web (terminal 2, repo root)
-npm install
-npm run dev          # http://localhost:3000, health at /api/health
+npm run dev          # http://localhost:3000, health at /api/health, emails at /dev/inbox
 ```
+
+Accounts: email + optional username + password, signed in straight away; no email is sent (`LOGIN_WITH=username`,
+decision D25). With a verified mail domain, `LOGIN_WITH=email` adds the confirmation link and "Forgot password?"
+(D24, D28); locally those mails are kept at http://localhost:3000/dev/inbox (`MAIL_MODE=dev`). Putting the site online: [docs/going-live.md](docs/going-live.md).
 
 ## Checks
 

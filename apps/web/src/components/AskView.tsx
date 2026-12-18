@@ -5,26 +5,30 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 
 import { localToday, PlaceSearch, type PlaceHit } from '@/components/BirthFields';
 import { BirthForm } from '@/components/BirthForm';
-import { clock, PLACE_KEY } from '@/components/PanchangView';
 import { ProfileSwitcher } from '@/components/ProfilesManager';
 import { birthFrom, readBirth, type Birth } from '@/components/TodayView';
 import type { AskReply } from '@/app/api/ask/route';
 import { profilePlace, useAccount } from '@/lib/account-client';
 import { routeQuestion } from '@/lib/ask/router';
-import { NEEDS_BIRTH, TOOLS, type Facts, type ToolId } from '@/lib/ask/tools';
+import { GOOD_ACTIVITY, NEEDS_BIRTH, TOOLS, type Facts, type ToolId } from '@/lib/ask/tools';
+import { GOOD } from '@/lib/i18n/ui-good';
 import type { StoredChart } from '@/lib/chart-types';
 import { useI18n } from '@/lib/i18n/client';
 import { ASK } from '@/lib/i18n/ui-ask';
 import type { Span } from '@/lib/panchang-types';
 import { ROUTES } from '@/lib/routes';
+import { useClock, useSettings } from '@/lib/settings-client';
 
 type State = 'loading' | 'done' | 'error' | 'needBirth' | 'needCity' | 'unknown' | 'never';
 type Entry = { id: number; text: string; state: State; tool?: ToolId; reply?: AskReply; who?: string; error?: string };
 
 /** Where each answer's "Open the full page" link goes. */
+const good = (activity: string) => `${ROUTES.goodDays.path}?activity=${activity}`;
 const PAGE: Record<ToolId, string> = {
   house_facing: ROUTES.chart.path, my_basics: ROUTES.chart.path, day_for_me: ROUTES.today.path,
   panchang_today: ROUTES.panchangam.path, lagnam_now: ROUTES.panchangam.path, match: ROUTES.compatibility.path,
+  good_vehicle: good(GOOD_ACTIVITY.good_vehicle), good_house: good(GOOD_ACTIVITY.good_house),
+  good_business: good(GOOD_ACTIVITY.good_business), good_child: good(GOOD_ACTIVITY.good_child),
 };
 
 /** "Ask GrahaVaani" (decision D21, step C1): tap or type a question, get the engine's answer in fixed words. */
@@ -32,6 +36,7 @@ export function AskView() {
   const { locale, a } = useI18n();
   const q = ASK[locale];
   const { me, active } = useAccount();
+  const { settings, ready, update: updateSettings } = useSettings();
   const [guest, setGuest] = useState<Birth | 'missing' | 'old' | null>(null);
   const [city, setCity] = useState<PlaceHit | null>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -46,19 +51,14 @@ export function AskView() {
   }, [active, me, guest]);
 
   useEffect(() => {
+    if (!ready) return;
     const b = readBirth();
     setGuest(b);
-    let c: PlaceHit | null = active ? profilePlace(active) : typeof b === 'object' ? b.place : null;
-    try {
-      const saved = localStorage.getItem(PLACE_KEY);
-      if (saved) c = JSON.parse(saved) as PlaceHit;
-    } catch {
-      // use the birth city
-    }
-    setCity(c);
-    // Runs once: later changes of person or city apply to the next question.
+    // The home city from Settings (D27), else the birth city.
+    setCity(settings.homePlace ?? (active ? profilePlace(active) : typeof b === 'object' ? b.place : null));
+    // Runs once settings are read: later changes of person or city apply to the next question.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [ready]);
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -67,11 +67,7 @@ export function AskView() {
   function chooseCity(p: PlaceHit | null) {
     if (!p) return;
     setCity(p);
-    try {
-      localStorage.setItem(PLACE_KEY, JSON.stringify(p));
-    } catch {
-      // not remembered; still works
-    }
+    void updateSettings({ homePlace: p });
   }
 
   function update(id: number, patch: Partial<Entry>) {
@@ -82,8 +78,9 @@ export function AskView() {
     if (NEEDS_BIRTH[tool] && !person) return update(id, { state: 'needBirth' });
     if (!where) return update(id, { state: 'needCity' });
     update(id, { state: 'loading', who: NEEDS_BIRTH[tool] ? person?.name || '' : undefined });
+    let res: Response;
     try {
-      const res = await fetch('/api/ask', {
+      res = await fetch('/api/ask', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -95,12 +92,14 @@ export function AskView() {
             : {}),
         }),
       });
-      const body = (await res.json()) as AskReply & { message?: string };
-      if (!res.ok) throw new Error(body.message || 'The answer could not be worked out.');
-      update(id, { state: 'done', reply: body });
-    } catch (e) {
-      update(id, { state: 'error', error: (e as Error).message || 'Network problem. Please try again.' });
+    } catch {
+      update(id, { state: 'error', error: q.offline });
+      return;
     }
+    // A server error can come back with no body at all: never show the parser's message.
+    const body = (await res.json().catch(() => null)) as (AskReply & { message?: string }) | null;
+    if (res.ok && body) update(id, { state: 'done', reply: body });
+    else update(id, { state: 'error', error: (res.status < 500 && body?.message) || q.failed });
   }
 
   function ask(questionText: string, tool?: ToolId) {
@@ -195,6 +194,7 @@ export function AskView() {
 }
 
 function Answer({ facts, city, who, tool }: { facts: Facts; city: string; who?: string; tool: ToolId }) {
+  const { clock } = useClock();
   const { locale, t, name, rasi, graha, longDate } = useI18n();
   const q = ASK[locale];
   const span = (s: Span, day: string) => `${clock(s.start, day)} – ${clock(s.end, day)}`;
@@ -257,6 +257,16 @@ function Answer({ facts, city, who, tool }: { facts: Facts; city: string; who?: 
     case 'match':
       lead = q.match;
       break;
+    case 'good_vehicle':
+    case 'good_house':
+    case 'good_business':
+    case 'good_child': {
+      const g = GOOD[locale].ask;
+      lead = facts.count ? g.lead(facts.count, facts.days) : g.none(facts.days);
+      lines = facts.next.map((d) => `${longDate(d.date)}: ${span({ start: d.start, end: d.end }, d.date)}`);
+      note = g.note;
+      break;
+    }
   }
 
   return (

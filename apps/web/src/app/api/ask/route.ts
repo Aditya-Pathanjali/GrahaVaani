@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { enginePanchang, engineToday } from '@/lib/engine';
-import { NEEDS_BIRTH, panchangFacts, personFacts, TOOLS, type Facts } from '@/lib/ask/tools';
+import { engineMuhurtam, enginePanchang, engineToday } from '@/lib/engine';
+import {
+  GOOD_ACTIVITY, GOOD_ASK_DAYS, goodFacts, isGoodTool, NEEDS_BIRTH, panchangFacts, personFacts, TOOLS, type Facts,
+} from '@/lib/ask/tools';
 import { placeById } from '@/lib/places';
-import { allow, clientIp, fail, readBody } from '@/lib/server/guard';
+import { engineLimit, fail, readBody } from '@/lib/server/guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +33,10 @@ export type AskReply = { facts: Facts; place: { id: number; label: string } };
  * Birth details are used to call the engine and are never returned or logged.
  */
 export async function POST(req: Request) {
-  if (!allow(`ask:${clientIp(req)}`, 120, 3600)) return fail(429, 'slow_down', 'Too many questions for now. Please try again in a while.');
+  // Same limit as before (120 an hour per visitor); like the other engine routes, it lets the
+  // question through if the limit store (Postgres) cannot be reached.
+  const limited = await engineLimit(req, 'ask', 120);
+  if (limited) return limited;
   const read = await readBody(req, Body, 1024);
   if ('response' in read) return read.response;
   const { tool, birth, cityId, day } = read.data;
@@ -51,8 +56,19 @@ export async function POST(req: Request) {
   if (!birth) return fail(400, 'need_birth', 'Birth details are needed for this question.');
   const born = placeById(birth.placeId);
   if (!born || !realDate(birth.date)) return fail(400, 'bad_request', 'Please check the birth details.');
+  const birthIn = { date: birth.date, time: birth.time, zone: born.tz, lat: born.lat, lon: born.lon, ...(birth.fold != null ? { fold: birth.fold } : {}) };
+
+  if (isGoodTool(tool)) {
+    const good = await engineMuhurtam({
+      birth: birthIn, place: { zone: city.tz, lat: city.lat, lon: city.lon },
+      start: day, days: GOOD_ASK_DAYS, activity: GOOD_ACTIVITY[tool],
+    });
+    if (!good.ok) return NextResponse.json(good.error, { status: good.status });
+    return reply({ facts: goodFacts(tool, good.data), place });
+  }
+
   const res = await engineToday({
-    birth: { date: birth.date, time: birth.time, zone: born.tz, lat: born.lat, lon: born.lon, ...(birth.fold != null ? { fold: birth.fold } : {}) },
+    birth: birthIn,
     day,
     place: { zone: city.tz, lat: city.lat, lon: city.lon },
   });

@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { engineChart } from '@/lib/engine';
 import { placeById } from '@/lib/places';
+import { engineLimit } from '@/lib/server/guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +32,8 @@ function bad(message: string, status = 400) {
 
 /** POST /api/chart: birth details -> full chart from the engine. Never logs the body. */
 export async function POST(req: Request) {
+  const limited = await engineLimit(req, 'chart', 300);
+  if (limited) return limited;
   const text = await req.text();
   if (text.length > 1024) return bad('Request too large.', 413);
 

@@ -49,6 +49,12 @@ const LIFE_EN: Record<string, string> = {
 };
 
 /** Value shown for each person in a koota row; bride/groom are the table orientation, not a judgement. */
+/** Engine evidence lines name kootas by key ("graha_maitri 5/5"); show the koota's name instead. */
+const KOOTA_NAME = new Map(KOOTAS.map((k) => [k.key as string, k.name]));
+function readable(line: string): string {
+  return line.replace(/\b([a-z]+(?:_[a-z]+)*)(?= \d+(?:\.\d+)?\/\d+)/g, (w) => KOOTA_NAME.get(w) ?? w);
+}
+
 function sides(o: Orientation, key: KootaName): Record<Key, string> {
   const k = o.ashtakoota.kootas[key];
   const byRole = (bride?: string, groom?: string): Record<Key, string> =>
@@ -198,8 +204,8 @@ function OrientationView({ o }: { o: Orientation }) {
           (kept within 10–85). Data ceiling D = {c.D}. Final = min(E, D) = <b>{c.final}%</b>.
         </p>
         <div className="two-col small">
-          <div><b>Supports</b><ul>{c.supports.map((x) => <li key={x}>{x}</li>)}</ul></div>
-          <div><b>Contradictions</b>{c.contradictions.length ? <ul>{c.contradictions.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="muted">None.</p>}</div>
+          <div><b>Supports</b><ul>{c.supports.map((x) => <li key={x}>{readable(x)}</li>)}</ul></div>
+          <div><b>Contradictions</b>{c.contradictions.length ? <ul>{c.contradictions.map((x) => <li key={x}>{readable(x)}</li>)}</ul> : <p className="muted">None.</p>}</div>
         </div>
       </section>
     </>

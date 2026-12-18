@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const user = await currentUser();
   if (!user) return fail(401, 'signed_out', 'Please sign in.');
-  return ok({ profiles: listProfiles(user.id) });
+  return ok({ profiles: await listProfiles(user.id) });
 }
 
 /** POST /api/profiles: save a new birth profile. */
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   if (!user) return fail(401, 'signed_out', 'Please sign in.');
   const body = await readBody(req, ProfileInput);
   if ('response' in body) return body.response;
-  const res = createProfile(user.id, body.data);
+  const res = await createProfile(user.id, body.data);
   if (!res.ok) {
     return res.error === 'limit'
       ? fail(400, 'limit', `You can save up to ${MAX_PROFILES} profiles. Delete one to add another.`)

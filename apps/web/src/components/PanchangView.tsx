@@ -1,21 +1,23 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useId, useState } from 'react';
 
 import { localToday, PlaceSearch, type PlaceHit } from '@/components/BirthFields';
 import type { Locale } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/client';
+import { SET } from '@/lib/i18n/ui-settings';
 import type { Panchang, PanchangPayload, Span } from '@/lib/panchang-types';
+import { PANCH_STYLES, type PanchStyle } from '@/lib/settings';
+import { useClock, useSettings, zoneOffset } from '@/lib/settings-client';
 
-export const PLACE_KEY = 'grahavaani:panchang-place';
 /** Bumped when the panchangam response changes shape, so day-long browser caches are not reused (D19, D20). */
 const PANCH_API_VERSION = 'd20';
-/** Panchangam style (decision D19): how months and years are named. The astronomy is the same. */
-export type PanchStyle = 'amanta' | 'purnimanta' | 'tamil';
-const STYLES: PanchStyle[] = ['amanta', 'purnimanta', 'tamil'];
-const STYLE_KEY = 'grahavaani:panchang-style';
-/** First visit: the style most readers of each language expect. */
-const STYLE_FOR: Record<Locale, PanchStyle> = { en: 'amanta', te: 'amanta', kn: 'amanta', hi: 'purnimanta', ta: 'tamil' };
+/** Panchangam style (decision D19): how months and years are named. The astronomy is the same. Kept in Settings (D27). */
+export type { PanchStyle };
+const STYLES = PANCH_STYLES;
+/** Until a style is picked: the style most readers of each language expect. */
+export const STYLE_FOR: Record<Locale, PanchStyle> = { en: 'amanta', te: 'amanta', kn: 'amanta', hi: 'purnimanta', ta: 'tamil' };
 
 const STYLE_NOTE: Record<PanchStyle, string> = {
   amanta: 'Amanta months (new moon to new moon), as in Andhra Pradesh, Telangana, Karnataka and Maharashtra; the year turns at Ugadi.',
@@ -30,35 +32,9 @@ const OFFICIAL = [
   { name: 'TTD Panchangam', by: 'Tirumala Tirupati Devasthanams e-books (Telugu).', href: 'https://ebooks.tirumala.org/' },
   { name: 'Sringeri Sharada Peetham Panchangam', by: 'Free PDFs in Telugu, Kannada and Tamil.', href: 'https://www.sringeri.net/gallery/downloadables/panchangam' },
 ];
-const DEFAULT_PLACE: PlaceHit = {
+export const DEFAULT_PLACE: PlaceHit = {
   id: 1269843, label: 'Hyderabad, Telangana, India', lat: 17.384, lon: 78.4564, tz: 'Asia/Kolkata',
 };
-
-/** Wall-clock parts of an ISO time in the place's own zone, rounded to the minute. */
-function wall(iso: string): { date: string; minutes: number; label: string } {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/.exec(iso);
-  if (!m) return { date: '', minutes: 0, label: iso };
-  const t = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6] + 30));
-  const h = t.getUTCHours();
-  const min = t.getUTCMinutes();
-  const label = `${h % 12 || 12}:${String(min).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
-  return { date: t.toISOString().slice(0, 10), minutes: h * 60 + min, label };
-}
-
-function shortDate(isoDate: string): string {
-  const d = new Date(`${isoDate}T00:00:00Z`);
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-}
-
-/** "6:38 AM", or "1:22 AM, 18 Dec" when it falls on another calendar day. */
-export function clock(iso: string, day: string): string {
-  const w = wall(iso);
-  return w.date === day ? w.label : `${w.label}, ${shortDate(w.date)}`;
-}
-
-function span(s: Span, day: string): string {
-  return `${clock(s.start, day)} – ${clock(s.end, day)}`;
-}
 
 export function addDays(isoDate: string, n: number): string {
   const d = new Date(`${isoDate}T00:00:00Z`);
@@ -118,29 +94,17 @@ export function DayNav({ day, setDay, min }: { day: string; setDay: (d: string) 
 export function PanchangView() {
   const { t, locale } = useI18n();
   const styleId = useId();
-  const [style, setStyle] = useState<PanchStyle>(STYLE_FOR[locale]);
+  const { settings, ready, update } = useSettings();
+  // City and style come from Settings (D27); changing them here changes the settings too.
+  const style = settings.panchStyle ?? STYLE_FOR[locale];
+  const place = ready ? settings.homePlace ?? DEFAULT_PLACE : null;
   const [day, setDay] = useState('');
-  const [place, setPlace] = useState<PlaceHit | null>(null);
   const [data, setData] = useState<PanchangPayload | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [now, setNow] = useState(0);
 
   useEffect(() => {
-    let saved = DEFAULT_PLACE;
-    try {
-      const raw = localStorage.getItem(PLACE_KEY);
-      if (raw) saved = JSON.parse(raw) as PlaceHit;
-    } catch {
-      // storage blocked or corrupt: use the default city
-    }
-    setPlace(saved);
-    try {
-      const s = localStorage.getItem(STYLE_KEY) as PanchStyle | null;
-      if (s && STYLES.includes(s)) setStyle(s);
-    } catch {
-      // use the language's usual style
-    }
     setDay(localToday());
     setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), 60_000);
@@ -165,26 +129,14 @@ export function PanchangView() {
       })
       .finally(() => { if (!ctl.signal.aborted) setLoading(false); });
     return () => ctl.abort();
-  }, [place, day]);
+    // place is rebuilt from settings on each render: only its id matters here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [place?.id, day]);
 
-  function chooseStyle(s: PanchStyle) {
-    setStyle(s);
-    try {
-      localStorage.setItem(STYLE_KEY, s);
-    } catch {
-      // not remembered; still works
-    }
-  }
-
-  function choosePlace(p: PlaceHit | null) {
-    if (!p) return; // keep showing the last city while the user types
-    setPlace(p);
-    try {
-      localStorage.setItem(PLACE_KEY, JSON.stringify(p));
-    } catch {
-      // not remembered; still works
-    }
-  }
+  const chooseStyle = (s: PanchStyle) => void update({ panchStyle: s });
+  const choosePlace = (p: PlaceHit | null) => {
+    if (p) void update({ homePlace: p }); // keep showing the last city while the user types
+  };
 
   if (!place || !day) return <p className="muted">{t.common.loading}</p>;
 
@@ -230,6 +182,7 @@ function CalendarLine({ p, style }: { p: Panchang; style: PanchStyle }) {
 
 function Day({ p, placeLabel, now, dim, style }: { p: Panchang; placeLabel: string; now: number; dim: boolean; style: PanchStyle }) {
   const { t, locale, name, rasi } = useI18n();
+  const { clock, zone } = useClock();
   const title = useDayTitle();
   const { avoidRows, goodRows } = useTimeRows(p);
   const d = p.date;
@@ -245,7 +198,11 @@ function Day({ p, placeLabel, now, dim, style }: { p: Panchang; placeLabel: stri
     <article className={dim ? 'panchang-day dim' : 'panchang-day'} aria-busy={dim}>
       <header className="panchang-head">
         <h2>{title(p)}</h2>
-        <p className="muted">{placeLabel} · {t.panch.localTimes(p.place.zone)}</p>
+        <p className="muted">
+          {placeLabel} · {zone && zone !== p.place.zone
+            ? <>{SET[locale].shownIn(zone, zoneOffset(zone, Date.parse(p.sun.sunrise)))} <Link href="/settings">{SET[locale].change}</Link></>
+            : t.panch.localTimes(p.place.zone)}
+        </p>
         <CalendarLine p={p} style={style} />
         <p className="source-line">
           <b>{t.panch.source}:</b>{' '}
@@ -366,6 +323,7 @@ function Day({ p, placeLabel, now, dim, style }: { p: Panchang; placeLabel: stri
 
 function Limb({ label, items, day }: { label: string; items: { name: string; end: string }[]; day: string }) {
   const { t, locale } = useI18n();
+  const { clock } = useClock();
   const until = (c: string) => (locale === 'en' ? `until ${c}` : t.today.untilT(c));
   return (
     <tr>
@@ -389,6 +347,8 @@ export function TimeList({ rows, day, now, kind }: {
   kind: 'good' | 'bad';
 }) {
   const { t } = useI18n();
+  const { clock } = useClock();
+  const span = (s: Span, d: string) => `${clock(s.start, d)} – ${clock(s.end, d)}`;
   return (
     <ul className="checks">
       {rows.map((r) => (
@@ -413,6 +373,7 @@ export function TimeList({ rows, day, now, kind }: {
 /** Sunrise-to-next-sunrise bar with the day's marked periods. */
 export function Timeline({ p, now }: { p: Panchang; now: number | null }) {
   const { t } = useI18n();
+  const { time } = useClock();
   const t0 = Date.parse(p.sun.sunrise);
   const t1 = Date.parse(p.sun.next_sunrise);
   const pct = (iso: string) => Math.min(100, Math.max(0, ((Date.parse(iso) - t0) / (t1 - t0)) * 100));
@@ -430,9 +391,9 @@ export function Timeline({ p, now }: { p: Panchang; now: number | null }) {
         {nowPct !== null && nowPct >= 0 && nowPct <= 100 && <div className="now" style={{ left: `${nowPct}%` }} title={t.common.now} />}
       </div>
       <figcaption className="ticks small muted">
-        <span style={{ left: 0 }}>{t.panch.sunrise} {wall(p.sun.sunrise).label}</span>
-        <span style={{ left: `${sunset}%`, transform: 'translateX(-50%)' }}>{t.panch.sunset} {wall(p.sun.sunset).label}</span>
-        <span style={{ right: 0 }}>{t.panch.nextSunrise} {wall(p.sun.next_sunrise).label}</span>
+        <span style={{ left: 0 }}>{t.panch.sunrise} {time(p.sun.sunrise)}</span>
+        <span style={{ left: `${sunset}%`, transform: 'translateX(-50%)' }}>{t.panch.sunset} {time(p.sun.sunset)}</span>
+        <span style={{ right: 0 }}>{t.panch.nextSunrise} {time(p.sun.next_sunrise)}</span>
       </figcaption>
       <p className="legend small muted"><span className="key bad" /> {t.common.avoid} <span className="key good" /> {t.common.good}</p>
     </figure>

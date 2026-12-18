@@ -8,9 +8,9 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Dev inbox', robots: { index: false } };
 
 /** Development only (MAIL_MODE=dev, never in production): the emails the site would have sent. */
-export default function Page() {
+export default async function Page() {
   if (!devMailEnabled()) notFound();
-  const mails = devInbox();
+  const mails = await devInbox();
   return (
     <section>
       <h1>Dev inbox</h1>

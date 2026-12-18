@@ -12,6 +12,8 @@
     "dev": "npm run dev -w @grahavaani/web",
     "build": "npm run build -w @grahavaani/web",
     "start": "npm run start -w @grahavaani/web",
-    "typecheck": "npm run typecheck -w @grahavaani/web"
+    "typecheck": "npm run typecheck -w @grahavaani/web",
+    "db:up": "docker compose up -d db",
+    "db:migrate": "npm run db:migrate -w @grahavaani/web"
   }
 }

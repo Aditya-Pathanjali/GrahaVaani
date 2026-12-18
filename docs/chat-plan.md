@@ -12,7 +12,7 @@ A chat box on a new **Ask** page (and later a small button on every page). Peopl
 - "Do Ravi and Lakshmi match?" (two saved profiles)
 - "What lagnam is running now?"
 
-Every answer shows **how it was worked out** ("Your star is Visakha, rasi Tula → West is favourable") and **links to the full page** (Panchangam, Your Day Today, Chart, Match).
+Every answer shows **how it was worked out** ("Your star is Anuradha, rasi Vruschikam → North is favourable") and **links to the full page** (Panchangam, Your Day Today, Chart, Match).
 
 Questions we have no tool for get an honest "I can't answer that yet", with the list of what it can answer. It never guesses.
 

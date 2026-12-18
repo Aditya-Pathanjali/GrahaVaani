@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 
 import { SignupForm } from '@/components/AuthForms';
 import { getDict } from '@/lib/i18n/server';
+import { loginWith } from '@/lib/server/login-mode';
 import { accountsOpen, CLOSED_MESSAGE, devMailEnabled } from '@/lib/server/mail';
 import { currentUser } from '@/lib/server/session';
 
@@ -16,12 +17,15 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Page() {
   if (await currentUser()) redirect('/profiles');
   const { a } = await getDict();
+  const mode = loginWith();
   return (
     <section className="auth-page two">
       <div className="auth-card">
         <h1>{a.signup.title}</h1>
         <p className="lead">{a.signup.lead}</p>
-        {accountsOpen() ? <SignupForm devInbox={devMailEnabled()} /> : <p className="notice" lang="en">{CLOSED_MESSAGE}</p>}
+        {mode === 'username' || accountsOpen()
+          ? <SignupForm devInbox={devMailEnabled()} mode={mode} />
+          : <p className="notice" lang="en">{CLOSED_MESSAGE}</p>}
         <p className="auth-switch">{a.signup.haveAccount} <Link href="/login">{a.nav.signIn}</Link></p>
       </div>
       <aside className="auth-benefits" aria-label="Why create an account">

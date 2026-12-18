@@ -5,13 +5,15 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { localToday, PlaceSearch, type PlaceHit } from '@/components/BirthFields';
 import { BirthForm, STORAGE_KEY } from '@/components/BirthForm';
-import { clock, DayNav, PLACE_KEY, TimeList, Timeline, useDayTitle, useTimeRows } from '@/components/PanchangView';
+import { DayNav, TimeList, Timeline, useDayTitle, useTimeRows } from '@/components/PanchangView';
 import { fmtClock, ProfileSwitcher } from '@/components/ProfilesManager';
 import { profilePlace, useAccount } from '@/lib/account-client';
 import type { StoredChart } from '@/lib/chart-types';
 import { fmtDate, ordinal } from '@/lib/glossary';
 import { useI18n } from '@/lib/i18n/client';
+import { SET } from '@/lib/i18n/ui-settings';
 import { ROUTES } from '@/lib/routes';
+import { useClock, useSettings, zoneOffset } from '@/lib/settings-client';
 import type { DayReading, DayWindow, Quality, TodayPayload } from '@/lib/today-types';
 
 export type Birth = { name?: string; date: string; time: string; placeId: number; fold: 0 | 1 | null; place: PlaceHit };
@@ -38,6 +40,7 @@ export function birthFrom(chart: StoredChart): Birth | 'old' {
 export function TodayView() {
   const { t, a } = useI18n();
   const { me, active } = useAccount();
+  const { settings, ready, update: updateSettings } = useSettings();
   const [guest, setGuest] = useState<Birth | 'missing' | 'old' | null>(null);
   // A saved profile (signed in) wins over details typed in this tab.
   const profileBirth = useMemo<Birth | null>(() => active && {
@@ -54,21 +57,18 @@ export function TodayView() {
   const [editing, setEditing] = useState<'new' | 'edit' | null>(null);
 
   useEffect(() => {
+    if (!ready) return;
     const b = readBirth();
     setGuest(b);
-    let c: PlaceHit | null = active ? profilePlace(active) : typeof b === 'object' ? b.place : null;
-    try {
-      const saved = localStorage.getItem(PLACE_KEY);
-      if (saved) c = JSON.parse(saved) as PlaceHit;
-    } catch {
-      // use the birth city
-    }
-    setCity(c);
+    // The home city from Settings (D27), else the birth city.
+    setCity(settings.homePlace ?? (active ? profilePlace(active) : typeof b === 'object' ? b.place : null));
     setDay(localToday());
     setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(timer);
-  }, []);
+    // Runs once, when this browser's settings have been read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
 
   useEffect(() => {
     if (!birth || typeof birth !== 'object' || !city || !day) return;
@@ -102,11 +102,7 @@ export function TodayView() {
   function chooseCity(p: PlaceHit | null) {
     if (!p) return;
     setCity(p);
-    try {
-      localStorage.setItem(PLACE_KEY, JSON.stringify(p));
-    } catch {
-      // not remembered; still works
-    }
+    void updateSettings({ homePlace: p });
   }
 
   if (birth === null) return <p className="muted">{t.common.loading}</p>;
@@ -174,7 +170,8 @@ export function TodayView() {
 }
 
 function Reading({ payload, now, dim, birthDate }: { payload: TodayPayload; now: number; dim: boolean; birthDate: string }) {
-  const { t, name, rasi, graha } = useI18n();
+  const { clock, zone } = useClock();
+  const { t, locale, name, rasi, graha } = useI18n();
   const title = useDayTitle();
   const { reading: r, panchang: p } = payload.response;
   const { avoidRows, goodRows } = useTimeRows(p);
@@ -190,6 +187,7 @@ function Reading({ payload, now, dim, birthDate }: { payload: TodayPayload; now:
         <h2>{title(p)}</h2>
         <p className="muted">
           {t.today.birthLine(name('nakshatra', r.janma.nakshatra), r.janma.pada, rasi(r.janma.rasi), payload.place.label)}
+          {zone && zone !== p.place.zone && <> · {SET[locale].shownIn(zone, zoneOffset(zone, Date.parse(p.sun.sunrise)))} <Link href="/settings">{SET[locale].change}</Link></>}
         </p>
       </header>
 
@@ -287,6 +285,7 @@ const CHIP: Record<Quality, string> = { good: 'good', bad: 'careful', neutral: '
 
 /** Today's tara in plain words, how it was counted, and a guide to all nine. */
 function TaraSection({ r, day }: { r: DayReading; day: string }) {
+  const { clock } = useClock();
   const { t, locale, name } = useI18n();
   const main = r.windows.find((w) => w.start === r.headline.window_start) ?? r.windows[0];
   const guide = r.tara_guide ?? [];
@@ -366,6 +365,7 @@ function TaraSection({ r, day }: { r: DayReading; day: string }) {
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function WindowCard({ w, day, first, last, current }: { w: DayWindow; day: string; first: boolean; last: boolean; current: boolean }) {
+  const { clock } = useClock();
   const { t, locale, name, rasi } = useI18n();
   const when = first && last
     ? t.today.allDay

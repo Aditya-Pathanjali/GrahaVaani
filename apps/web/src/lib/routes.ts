@@ -7,6 +7,7 @@ export const ROUTES = {
   birth: { path: '/birth', title: 'Birth Details', phase: 6, nav: true },
   chart: { path: '/chart', title: 'Your Birth Chart', phase: 6, nav: true },
   dasas: { path: '/dasas', title: 'Dasas', phase: 6, nav: true },
+  goodDays: { path: '/good-days', title: 'Your Good Days', phase: 6, nav: true },
   ask: { path: '/ask', title: 'Ask GrahaVaani', phase: 6, nav: true },
   career: { path: '/career', title: 'Udyogam', phase: 6, nav: false },
   marriage: { path: '/marriage', title: 'Vivaham', phase: 6, nav: false },
@@ -17,6 +18,7 @@ export const ROUTES = {
   profiles: { path: '/profiles', title: 'Profiles', phase: 6, nav: false },
   history: { path: '/history', title: 'Readings History', phase: 6, nav: false },
   account: { path: '/account', title: 'Account & Privacy', phase: 5, nav: false },
+  settings: { path: '/settings', title: 'Settings', phase: 6, nav: false },
   terms: { path: '/terms', title: 'Terms', phase: 6, nav: false },
   privacy: { path: '/privacy', title: 'Privacy Policy', phase: 6, nav: false },
 } as const satisfies Record<string, SiteRoute>;
@@ -24,4 +26,4 @@ export const ROUTES = {
 export type RouteKey = keyof typeof ROUTES;
 
 /** Pages in the header menu, in order; their labels come from the language dictionary. */
-export const NAV = ['panchangam', 'today', 'chart', 'dasas', 'compatibility', 'ask'] as const satisfies readonly RouteKey[];
+export const NAV = ['panchangam', 'today', 'chart', 'dasas', 'goodDays', 'compatibility', 'ask'] as const satisfies readonly RouteKey[];

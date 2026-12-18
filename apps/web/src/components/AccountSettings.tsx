@@ -7,13 +7,13 @@ import { PasswordInput } from '@/components/AuthForms';
 import { postJson } from '@/lib/account-client';
 import { useI18n } from '@/lib/i18n/client';
 
-export function AccountSettings({ email }: { email: string }) {
+export function AccountSettings({ login }: { login: string }) {
   const { a } = useI18n();
   return (
     <div className="settings">
       <section className="panel">
         <h2>{a.account.signedInAs}</h2>
-        <p className="big-email">{email}</p>
+        <p className="big-email">{login}</p>
       </section>
       <ChangePassword />
       <section className="panel">

@@ -6,11 +6,8 @@ import { useId, useState, type FormEvent } from 'react';
 
 import { postJson } from '@/lib/account-client';
 import { useI18n } from '@/lib/i18n/client';
-
-/** Only paths on this site may be used after sign-in (no open redirects). */
-export function safeNext(next: string | null | undefined, fallback = '/today'): string {
-  return next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : fallback;
-}
+import { LOGIN } from '@/lib/i18n/ui-login';
+import { safeNext } from '@/lib/safe-next';
 
 export function PasswordInput({ label, value, onChange, autoComplete, hint }: {
   label: string;
@@ -50,7 +47,26 @@ function EmailInput({ value, onChange }: { value: string; onChange: (v: string) 
   );
 }
 
-export function LoginForm({ next }: { next?: string }) {
+/** username (default): no email is sent (D25). email: confirmation and reset links are emailed (D24, D28). */
+export type LoginWith = 'username' | 'email';
+
+/** Sign-up: an optional username (made from the email when empty). Sign-in: username or email in one box. */
+function UsernameInput({ value, onChange, isNew }: { value: string; onChange: (v: string) => void; isNew?: boolean }) {
+  const id = useId();
+  const { locale, a } = useI18n();
+  const l = LOGIN[locale];
+  return (
+    <div className="field">
+      <label htmlFor={id}>{isNew ? <>{l.username} <span className="muted">{a.profiles.optional}</span></> : l.loginId}</label>
+      <input id={id} type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} value={value}
+        maxLength={isNew ? 30 : 254} onChange={(e) => onChange(e.target.value)} required={!isNew}
+        aria-describedby={isNew ? `${id}-hint` : undefined} />
+      {isNew && <p className="hint" id={`${id}-hint`}>{l.usernameHint}</p>}
+    </div>
+  );
+}
+
+export function LoginForm({ next, mode = 'username' }: { next?: string; mode?: LoginWith }) {
   const { a } = useI18n();
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -64,7 +80,7 @@ export function LoginForm({ next }: { next?: string }) {
     setError('');
     setUnverified(false);
     setBusy(true);
-    const res = await postJson('/api/auth/login', { email, password });
+    const res = await postJson('/api/auth/login', { login: email, password });
     setBusy(false);
     if (!res.ok) {
       setUnverified(res.data.error === 'unverified');
@@ -76,19 +92,21 @@ export function LoginForm({ next }: { next?: string }) {
 
   return (
     <form className="auth-form" onSubmit={submit} noValidate>
-      <EmailInput value={email} onChange={setEmail} />
+      <UsernameInput value={email} onChange={setEmail} />
       <PasswordInput label={a.password} value={password} onChange={setPassword} autoComplete="current-password" />
-      <p className="right"><Link href="/forgot">{a.login.forgot}</Link></p>
+      {mode === 'email' && <p className="right"><Link href="/forgot">{a.login.forgot}</Link></p>}
       {error && <p className="error" role="alert">{error}</p>}
-      {unverified && <ResendLink email={email} />}
+      {unverified && <ResendLink login={email} />}
       <button type="submit" className="cta wide" disabled={busy}>{busy ? a.working : a.login.button}</button>
     </form>
   );
 }
 
-export function SignupForm({ devInbox }: { devInbox: boolean }) {
-  const { a } = useI18n();
+export function SignupForm({ devInbox, mode = 'username' }: { devInbox: boolean; mode?: LoginWith }) {
+  const { a, locale } = useI18n();
+  const router = useRouter();
   const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState('');
@@ -101,9 +119,15 @@ export function SignupForm({ devInbox }: { devInbox: boolean }) {
     if (password.length < 10) return setError('Use at least 10 characters for the password.');
     if (!consent) return setError('Please agree to how we keep your details.');
     setBusy(true);
-    const res = await postJson('/api/auth/signup', { email, password, consent: true });
+    const res = await postJson('/api/auth/signup', { email, username, password, consent: true });
     setBusy(false);
     if (!res.ok) return setError(res.data.message ?? 'Something went wrong.');
+    if (mode === 'username') {
+      // Signed in already: go and add the first birth chart.
+      router.replace('/profiles?welcome=1');
+      router.refresh();
+      return;
+    }
     setSentTo(email.trim());
   }
 
@@ -112,8 +136,10 @@ export function SignupForm({ devInbox }: { devInbox: boolean }) {
   return (
     <form className="auth-form" onSubmit={submit} noValidate>
       <EmailInput value={email} onChange={setEmail} />
+      <UsernameInput value={username} onChange={setUsername} isNew />
       <PasswordInput label={a.password} value={password} onChange={setPassword} autoComplete="new-password"
         hint={a.signup.passwordHint} />
+      {mode === 'username' && <p className="notice small">{LOGIN[locale].noRecovery}</p>}
       <label className="check">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
         <span>{a.signup.consent} <Link href="/privacy">Privacy</Link></span>
@@ -131,19 +157,19 @@ function CheckEmail({ email, devInbox }: { email: string; devInbox: boolean }) {
       <p className="auth-icon" aria-hidden="true">✉️</p>
       <h2>{a.checkEmail.title}</h2>
       <p>{a.checkEmail.lead(email)}</p>
-      <ResendLink email={email} />
+      <ResendLink login={email} />
       {devInbox && <p className="hint"><Link href="/dev/inbox">{a.checkEmail.devInbox}</Link></p>}
     </div>
   );
 }
 
-function ResendLink({ email }: { email: string }) {
+function ResendLink({ login }: { login: string }) {
   const { a } = useI18n();
   const [sent, setSent] = useState(false);
   if (sent) return <p className="hint">{a.checkEmail.sent}</p>;
   return (
     <button type="button" className="link-button" onClick={async () => {
-      await postJson('/api/auth/resend', { email });
+      await postJson('/api/auth/resend', { login });
       setSent(true);
     }}>
       {a.checkEmail.again}
@@ -182,7 +208,7 @@ export function VerifyButton({ token }: { token: string }) {
 }
 
 export function ForgotForm() {
-  const { a } = useI18n();
+  const { a, locale } = useI18n();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -192,7 +218,7 @@ export function ForgotForm() {
     e.preventDefault();
     setError('');
     setBusy(true);
-    const res = await postJson('/api/auth/forgot', { email });
+    const res = await postJson('/api/auth/forgot', { login: email });
     setBusy(false);
     if (!res.ok) return setError(res.data.message ?? 'Something went wrong.');
     setSent(true);
@@ -202,14 +228,14 @@ export function ForgotForm() {
     return (
       <div className="auth-done" role="status">
         <p className="auth-icon" aria-hidden="true">✉️</p>
-        <p>{a.forgot.sent}</p>
+        <p>{LOGIN[locale].forgotSent}</p>
         <Link href="/login">{a.forgot.back}</Link>
       </div>
     );
   }
   return (
     <form className="auth-form" onSubmit={submit} noValidate>
-      <EmailInput value={email} onChange={setEmail} />
+      <UsernameInput value={email} onChange={setEmail} />
       {error && <p className="error" role="alert">{error}</p>}
       <button type="submit" className="cta wide" disabled={busy}>{busy ? a.working : a.forgot.button}</button>
       <p className="center"><Link href="/login">{a.forgot.back}</Link></p>

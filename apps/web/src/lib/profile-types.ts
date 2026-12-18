@@ -2,12 +2,8 @@
 export const RELATIONS = ['self', 'spouse', 'child', 'parent', 'sibling', 'friend', 'other'] as const;
 export type Relation = (typeof RELATIONS)[number];
 
-export type Profile = {
-  id: string;
-  isDefault: boolean;
-  name: string;
-  relation: Relation;
-  gender: 'male' | 'female' | 'other';
+/** One set of birth details. A profile can keep several, e.g. with another birth time (decision D26). */
+export type Birth = {
   date: string;
   time: string;
   placeId: number;
@@ -18,5 +14,20 @@ export type Profile = {
   fold: 0 | 1 | null;
 };
 
-/** What the browser knows about the visitor: signed out, or signed in with their email. */
-export type Me = { email: string } | null;
+export type ChartVersion = Birth & { id: string; label: string };
+
+/** The birth fields at the top level are those of the chart version in use (`activeChart`). */
+export type Profile = Birth & {
+  id: string;
+  isDefault: boolean;
+  name: string;
+  relation: Relation;
+  gender: 'male' | 'female' | 'other';
+  charts: ChartVersion[];
+  activeChart: string;
+};
+
+export const MAX_CHARTS = 10;
+
+/** What the browser knows about the visitor: signed out, or signed in as `login` (username, or email when LOGIN_WITH=email). */
+export type Me = { login: string } | null;
