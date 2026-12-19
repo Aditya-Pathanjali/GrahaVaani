@@ -18,6 +18,9 @@ import { ROUTES } from '@/lib/routes';
 import { useClock, useSettings } from '@/lib/settings-client';
 
 const RANGES = [30, 60, 90, 180];
+/** Occasions offered in the list; gruhapravesam, annaprasana and aksharabhyasam are left out (owner, 2026-12-19). */
+const HIDDEN: Activity[] = ['gruhapravesam', 'annaprasana', 'aksharabhyasam'];
+const SHOWN = ACTIVITIES.filter((k) => !HIDDEN.includes(k));
 
 /** "Your Good Days" (decision D29, personal mode): the coming days that suit the person, with their good hours. */
 export function GoodDaysView() {
@@ -48,7 +51,7 @@ export function GoodDaysView() {
     setStart(localToday());
     // Ask links here with ?activity=…
     const wanted = new URLSearchParams(window.location.search).get('activity');
-    if (wanted && (ACTIVITIES as readonly string[]).includes(wanted)) setActivity(wanted as Activity);
+    if (wanted && (SHOWN as readonly string[]).includes(wanted)) setActivity(wanted as Activity);
     // Runs once, when this browser's settings have been read.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
@@ -133,7 +136,7 @@ export function GoodDaysView() {
         <label>
           <span>{g.forLabel}</span>
           <select value={activity} onChange={(e) => setActivity(e.target.value as ActivityKey)}>
-            {(['any', ...ACTIVITIES] as ActivityKey[]).map((k) => <option key={k} value={k}>{g.activities[k]}</option>)}
+            {(['any', ...SHOWN] as ActivityKey[]).map((k) => <option key={k} value={k}>{g.activities[k]}</option>)}
           </select>
         </label>
         <label>

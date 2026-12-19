@@ -186,7 +186,6 @@ function Day({ p, placeLabel, now, dim, style }: { p: Panchang; placeLabel: stri
   const title = useDayTitle();
   const { avoidRows, goodRows } = useTimeRows(p);
   const d = p.date;
-  const pakshaWord = (k: 'Shukla' | 'Krishna') => (k === 'Shukla' ? t.panch.shukla : t.panch.krishna).split(' ')[0];
   const isToday = Date.parse(p.sun.sunrise) <= now && now < Date.parse(p.sun.next_sunrise);
   const lagnaNow = isToday ? p.lagna?.find((l) => Date.parse(l.start) <= now && now < Date.parse(l.end)) : undefined;
   const current = isToday
@@ -235,22 +234,7 @@ function Day({ p, placeLabel, now, dim, style }: { p: Panchang; placeLabel: stri
       <section>
         <h2>{t.panch.limbs}</h2>
         <div className="table-wrap">
-          <table className="limbs">
-            <tbody>
-              <Limb label={t.panch.tithi} day={d}
-                items={p.tithi.map((x) => ({ ...x, name: `${pakshaWord(x.paksha)} ${name('tithi', x.name)}` }))} />
-              <tr>
-                <th scope="row">{t.panch.vaaram}</th>
-                <td>{locale === 'en' ? `${p.vara.name} (${p.vara.weekday})` : name('vara', p.vara.name)}</td>
-              </tr>
-              <Limb label={t.panch.nakshatram} day={d} items={p.nakshatra.map((x) => ({ ...x, name: name('nakshatra', x.name) }))} />
-              <Limb label={t.panch.yogam} day={d} items={p.yoga.map((x) => ({ ...x, name: name('yoga', x.name) }))} />
-              <Limb label={t.panch.karanam} day={d}
-                items={p.karana.map((k) => ({ ...k, name: `${name('karana', k.name)}${k.is_vishti ? ` (${t.panch.bhadra})` : ''}` }))} />
-              <Limb label={t.panch.moonSign} day={d} items={p.moon_rasi.map((x) => ({ ...x, name: name('rasi', x.name) }))} />
-              <Limb label={t.panch.sunSign} day={d} items={p.sun_rasi.map((x) => ({ ...x, name: name('rasi', x.name) }))} />
-            </tbody>
-          </table>
+          <DayLimbs p={p} full />
         </div>
       </section>
 
@@ -318,6 +302,36 @@ function Day({ p, placeLabel, now, dim, style }: { p: Panchang; placeLabel: stri
         </ul>
       </details>
     </article>
+  );
+}
+
+/**
+ * The day's panchangam limbs, each with its end time. `full` (the Daily Panchangam page) adds the
+ * weekday and the Moon and Sun signs; without it (Your Day Today) it is tithi, nakshatram, yogam, karanam.
+ */
+export function DayLimbs({ p, full = false }: { p: Panchang; full?: boolean }) {
+  const { t, locale, name } = useI18n();
+  const d = p.date;
+  const pakshaWord = (k: 'Shukla' | 'Krishna') => (k === 'Shukla' ? t.panch.shukla : t.panch.krishna).split(' ')[0];
+  return (
+    <table className="limbs">
+      <tbody>
+        <Limb label={t.panch.tithi} day={d}
+          items={p.tithi.map((x) => ({ ...x, name: `${pakshaWord(x.paksha)} ${name('tithi', x.name)}` }))} />
+        {full && (
+          <tr>
+            <th scope="row">{t.panch.vaaram}</th>
+            <td>{locale === 'en' ? `${p.vara.name} (${p.vara.weekday})` : name('vara', p.vara.name)}</td>
+          </tr>
+        )}
+        <Limb label={t.panch.nakshatram} day={d} items={p.nakshatra.map((x) => ({ ...x, name: name('nakshatra', x.name) }))} />
+        <Limb label={t.panch.yogam} day={d} items={p.yoga.map((x) => ({ ...x, name: name('yoga', x.name) }))} />
+        <Limb label={t.panch.karanam} day={d}
+          items={p.karana.map((k) => ({ ...k, name: `${name('karana', k.name)}${k.is_vishti ? ` (${t.panch.bhadra})` : ''}` }))} />
+        {full && <Limb label={t.panch.moonSign} day={d} items={p.moon_rasi.map((x) => ({ ...x, name: name('rasi', x.name) }))} />}
+        {full && <Limb label={t.panch.sunSign} day={d} items={p.sun_rasi.map((x) => ({ ...x, name: name('rasi', x.name) }))} />}
+      </tbody>
+    </table>
   );
 }
 
