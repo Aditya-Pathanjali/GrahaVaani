@@ -93,31 +93,73 @@ function signedHeaders(method: string, path: string, body: string): Record<strin
   return { 'x-gv-timestamp': ts, 'x-gv-signature': sig };
 }
 
-async function enginePost<T>(path: string, req: unknown, timeoutMs: number): Promise<EngineResult<T>> {
-  let res: Response;
-  const payload = JSON.stringify(req);
+/** How long to wait for a sleeping engine (Render's free plan sleeps when idle and takes up to a minute to wake). */
+const WAKE_MS = 70_000;
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/** Polls the engine's health until it answers, or gives up after WAKE_MS. */
+async function waitUntilAwake(): Promise<boolean> {
+  const deadline = Date.now() + WAKE_MS;
+  while (Date.now() < deadline) {
+    if (await engineHealth(Math.max(1000, deadline - Date.now())) === 'ok') return true;
+    await pause(2000);
+  }
+  return false;
+}
+
+type Attempt = { res: Response; body: unknown } | 'timeout' | 'refused';
+
+async function attempt(path: string, payload: string, timeoutMs: number): Promise<Attempt> {
   try {
-    res = await fetch(`${engineUrl()}${path}`, {
+    // Signed on every attempt: the engine refuses old timestamps.
+    const res = await fetch(`${engineUrl()}${path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...signedHeaders('POST', path, payload) },
       body: payload,
       cache: 'no-store',
       signal: AbortSignal.timeout(timeoutMs),
     });
-  } catch {
+    return { res, body: await res.json().catch(() => null) };
+  } catch (e) {
+    return e instanceof Error && e.name === 'TimeoutError' ? 'timeout' : 'refused';
+  }
+}
+
+function engineDetail(body: unknown): (ChartApiError & { partner?: 'A' | 'B' }) | null {
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  return detail && typeof detail === 'object' && 'error' in detail ? detail as ChartApiError & { partner?: 'A' | 'B' } : null;
+}
+
+/** A 502/503/504 that the engine did not write comes from its host, while the engine is asleep or restarting. */
+function hostError(a: Attempt): boolean {
+  return typeof a === 'object' && [502, 503, 504].includes(a.res.status) && !engineDetail(a.body);
+}
+
+async function enginePost<T>(path: string, req: unknown, timeoutMs: number): Promise<EngineResult<T>> {
+  const payload = JSON.stringify(req);
+  let a = await attempt(path, payload, timeoutMs);
+  // Engine calls only compute, so repeating one is safe. A long search that timed out is not repeated.
+  if (hostError(a) || (a === 'timeout' && timeoutMs < 60_000)) {
+    if (await waitUntilAwake()) a = await attempt(path, payload, timeoutMs);
+  }
+  if (a === 'refused') {
     return {
       ok: false,
       status: 503,
       error: { error: 'engine_unreachable', message: 'The chart engine is not running. Please try again shortly.' },
     };
   }
-  const body: unknown = await res.json().catch(() => null);
-  if (res.ok) return { ok: true, data: body as T };
-
-  const detail = (body as { detail?: unknown } | null)?.detail;
-  if (detail && typeof detail === 'object' && 'error' in detail) {
-    return { ok: false, status: res.status, error: detail as ChartApiError & { partner?: 'A' | 'B' } };
+  if (a === 'timeout' || hostError(a)) {
+    return {
+      ok: false,
+      status: 503,
+      error: { error: 'engine_unreachable', message: 'The chart engine is starting up or busy. Please try again in a minute.' },
+    };
   }
+  const { res, body } = a;
+  if (res.ok) return { ok: true, data: body as T };
+  const detail = engineDetail(body);
+  if (detail) return { ok: false, status: res.status, error: detail };
   return {
     ok: false,
     status: res.status === 422 ? 400 : 502,
