@@ -185,7 +185,7 @@ export function AskView() {
         <label className="sr-only" htmlFor="ask-text">{q.placeholder}</label>
         <input id="ask-text" type="text" value={text} maxLength={300} autoComplete="off"
           placeholder={q.placeholder} onChange={(ev) => setText(ev.target.value)} />
-        <button type="submit">{q.askButton}</button>
+        <button type="submit" className="cta">{q.askButton}</button>
       </form>
       <p className="hint">{q.noAiNote}</p>
     </div>

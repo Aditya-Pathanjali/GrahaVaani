@@ -3,13 +3,17 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import { useAccount } from '@/lib/account-client';
+import { DayDial } from '@/components/DayDial';
+import { MyDay } from '@/components/MyDay';
+import { ReadingCards } from '@/components/ReadingCards';
+import { profilePlace, useAccount } from '@/lib/account-client';
 import { useI18n } from '@/lib/i18n/client';
+import { HOME } from '@/lib/i18n/ui-home';
 import { ROUTES } from '@/lib/routes';
 
 /** Home for a signed-in visitor: a greeting, shortcuts and the family's saved profiles. */
 export function HomeHello() {
-  const { t, a } = useI18n();
+  const { t, a, locale } = useI18n();
   const { me, profiles, setActive } = useAccount();
   const router = useRouter();
   if (!me) return null;
@@ -19,22 +23,34 @@ export function HomeHello() {
 
   return (
     <section className="home-hello">
-      <h1>{a.home.greeting(who)} 🙏</h1>
-      <p className="lead">{a.home.lead}</p>
-
-      {!owner && (
-        <div className="save-nudge">
-          <p>{a.profiles.noProfileYet}</p>
-          <Link className="pill primary" href={ROUTES.profiles.path}>{a.profiles.addFirst}</Link>
+      <div className="hello-top">
+        <div className="hello-day">
+          <h1>{a.home.greeting(who)}</h1>
+          {owner ? (
+            <>
+              <MyDay profile={owner} />
+              <div className="button-row">
+                <Link className="cta" href={ROUTES.today.path} onClick={() => setActive(owner.id)}>{t.nav.today}</Link>
+                <Link className="cta ghost" href={ROUTES.chart.path} onClick={() => setActive(owner.id)}>{t.nav.chart}</Link>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="my-day start">
+                <p className="my-day-title">{HOME[locale].how.title}</p>
+                <p className="my-day-line">{a.profiles.noProfileYet}</p>
+                <ol className="steps">
+                  {HOME[locale].how.steps.map((s) => <li key={s.title}><h3>{s.title}</h3><p>{s.text}</p></li>)}
+                </ol>
+              </div>
+              <Link className="cta" href={ROUTES.profiles.path}>{a.profiles.addFirst}</Link>
+            </>
+          )}
         </div>
-      )}
+        <DayDial place={owner && profilePlace(owner)} />
+      </div>
 
-      <nav className="quick" aria-label="Shortcuts">
-        <Link href={ROUTES.today.path}><b>{t.nav.today}</b><span>{t.pages.today.lead}</span></Link>
-        <Link href={ROUTES.chart.path}><b>{t.nav.chart}</b><span>{t.chart.lagnam} · {t.chart.vimshottari} · {t.chart.gochara}</span></Link>
-        <Link href={ROUTES.panchangam.path}><b>{t.nav.panchangam}</b><span>{t.pages.panchangam.lead}</span></Link>
-        <Link href={ROUTES.compatibility.path}><b>{t.nav.compatibility}</b><span>{t.pages.compatibility.lead}</span></Link>
-      </nav>
+      <ReadingCards locale={locale} t={t} />
 
       {profiles.length > 0 && (
         <>

@@ -12,7 +12,7 @@ import { PANCH_STYLES, type PanchStyle } from '@/lib/settings';
 import { useClock, useSettings, zoneOffset } from '@/lib/settings-client';
 
 /** Bumped when the panchangam response changes shape, so day-long browser caches are not reused (D19, D20). */
-const PANCH_API_VERSION = 'd20';
+export const PANCH_API_VERSION = 'd20';
 /** Panchangam style (decision D19): how months and years are named. The astronomy is the same. Kept in Settings (D27). */
 export type { PanchStyle };
 const STYLES = PANCH_STYLES;

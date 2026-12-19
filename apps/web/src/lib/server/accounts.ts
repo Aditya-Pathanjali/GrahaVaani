@@ -6,7 +6,7 @@ import { appUrl, sendMail } from './mail';
 import { endAllSessions, startSession } from './session';
 
 /** Version of the privacy terms a user agrees to at sign-up; bump it when /privacy changes. */
-export const POLICY_VERSION = '2026-12-16';
+export const POLICY_VERSION = '2026-12-19';
 
 type UserRow = {
   id: string; email: string | null; username: string | null; password_hash: string; email_verified_at: Date | null; created_at: Date;

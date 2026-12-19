@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { localToday, PlaceSearch, type PlaceHit } from '@/components/BirthFields';
 import { BirthForm } from '@/components/BirthForm';
+import { SampleChart } from '@/components/SampleChart';
 import { fmtClock, ProfileSwitcher } from '@/components/ProfilesManager';
 import { birthFrom, readBirth, type Birth } from '@/components/TodayView';
 import { profilePlace, useAccount } from '@/lib/account-client';
@@ -107,12 +108,15 @@ export function GoodDaysView() {
   if (birth === 'missing' || birth === 'old' || editing) {
     const current = typeof birth === 'object' && editing === 'edit' ? birth : null;
     return (
-      <div className="panel">
-        <h2>{editing === 'new' ? a.profiles.anotherPerson : editing === 'edit' ? a.profiles.editDetails : g.enterBirth}</h2>
-        <BirthForm key={editing ?? 'first'} onSaved={applyDetails} submitLabel={a.profiles.showReading}
-          initial={current ? { name: current.name, date: current.date, time: current.time, place: current.place } : undefined} />
-        {editing && <button type="button" className="secondary" onClick={() => setEditing(null)}>{a.profiles.cancel}</button>}
-        <p className="hint">{a.profiles.guestNote} <Link href="/signup">{a.nav.signUp}</Link> · <Link href="/login?next=/good-days">{a.nav.signIn}</Link></p>
+      <div className="form-beside">
+        <div className="panel">
+          <h2>{editing === 'new' ? a.profiles.anotherPerson : editing === 'edit' ? a.profiles.editDetails : g.enterBirth}</h2>
+          <BirthForm key={editing ?? 'first'} onSaved={applyDetails} submitLabel={a.profiles.showReading}
+            initial={current ? { name: current.name, date: current.date, time: current.time, place: current.place } : undefined} />
+          {editing && <button type="button" className="secondary" onClick={() => setEditing(null)}>{a.profiles.cancel}</button>}
+          <p className="hint">{a.profiles.guestNote} <Link href="/signup">{a.nav.signUp}</Link> · <Link href="/login?next=/good-days">{a.nav.signIn}</Link></p>
+        </div>
+        <SampleChart />
       </div>
     );
   }

@@ -98,6 +98,7 @@ async function sweep(): Promise<void> {
     await run("DELETE FROM rate_limits WHERE window_start < now() - interval '1 day'");
     await run('DELETE FROM sessions WHERE expires_at < now()');
     await run('DELETE FROM email_tokens WHERE expires_at < now() OR used_at IS NOT NULL');
+    await run("DELETE FROM contact_messages WHERE created_at < now() - interval '180 days'");
   } catch {
     // ignored
   }

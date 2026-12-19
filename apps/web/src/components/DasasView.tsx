@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 import { BirthForm } from '@/components/BirthForm';
+import { SampleChart } from '@/components/SampleChart';
 import { PeriodBody, PeriodCard, ToneBadge } from '@/components/DasaPhalaView';
 import { ProfileEditor } from '@/components/ProfileEditor';
 import { ProfileSwitcher } from '@/components/ProfilesManager';
@@ -47,13 +48,16 @@ export function DasasView() {
   if (!chart || editing) {
     const b = editing === 'edit' && chart ? chart.birth : null;
     return (
-      <div className="panel">
-        <h2>{editing === 'new' ? a.profiles.anotherPerson : editing === 'edit' ? a.profiles.editDetails : t.today.enterBirth}</h2>
-        <BirthForm key={editing ?? 'first'} submitLabel={a.profiles.showReading}
-          initial={b?.placeId ? { name: b.name, date: b.date, time: b.time, place: { id: b.placeId, label: b.place, lat: b.lat, lon: b.lon, tz: b.zone } } : undefined}
-          onSaved={(c) => { setGuest(c); setEditing(null); window.scrollTo(0, 0); }} />
-        {editing && <button type="button" className="secondary" onClick={() => setEditing(null)}>{a.profiles.cancel}</button>}
-        <p className="hint">{a.profiles.guestNote} <Link href="/signup">{a.nav.signUp}</Link> · <Link href="/login?next=/dasas">{a.nav.signIn}</Link></p>
+      <div className="form-beside">
+        <div className="panel">
+          <h2>{editing === 'new' ? a.profiles.anotherPerson : editing === 'edit' ? a.profiles.editDetails : t.today.enterBirth}</h2>
+          <BirthForm key={editing ?? 'first'} submitLabel={a.profiles.showReading}
+            initial={b?.placeId ? { name: b.name, date: b.date, time: b.time, place: { id: b.placeId, label: b.place, lat: b.lat, lon: b.lon, tz: b.zone } } : undefined}
+            onSaved={(c) => { setGuest(c); setEditing(null); window.scrollTo(0, 0); }} />
+          {editing && <button type="button" className="secondary" onClick={() => setEditing(null)}>{a.profiles.cancel}</button>}
+          <p className="hint">{a.profiles.guestNote} <Link href="/signup">{a.nav.signUp}</Link> · <Link href="/login?next=/dasas">{a.nav.signIn}</Link></p>
+        </div>
+        <SampleChart />
       </div>
     );
   }

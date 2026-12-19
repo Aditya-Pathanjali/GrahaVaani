@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 
-import { PhasePlaceholder } from '@/components/PhasePlaceholder';
+import { LegalPage } from '@/components/LegalPage';
 import { ROUTES } from '@/lib/routes';
 
 export const metadata: Metadata = { title: ROUTES.terms.title };
 
 export default function Page() {
-  return <PhasePlaceholder route="terms" />;
+  return <LegalPage doc="terms" />;
 }

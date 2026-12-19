@@ -25,8 +25,8 @@ export async function GET(req: NextRequest) {
   if (!result.ok) return NextResponse.json(result.error, { status: result.status });
 
   const payload: PanchangPayload = { place: { id: place.id, label: place.label }, response: result.data };
-  // The same date and city always give the same answer.
-  return NextResponse.json(payload, { headers: { 'cache-control': 'public, max-age=86400' } });
+  // The same date and city always give the same answer, so browsers and Vercel's edge keep it for a day.
+  return NextResponse.json(payload, { headers: { 'cache-control': 'public, max-age=86400, s-maxage=86400' } });
 }
 
 function bad(error: string, message: string) {

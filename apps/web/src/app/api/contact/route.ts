@@ -1,9 +1,8 @@
 import { z } from 'zod';
 
-import { optionalEnv } from '@/lib/env';
 import { TOPICS } from '@/lib/i18n/ui-contact';
+import { contactOpen, deliver } from '@/lib/server/contact';
 import { allow, clientIp, fail, ok, readBody } from '@/lib/server/guard';
-import { contactOpen, sendMail } from '@/lib/server/mail';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,8 +18,8 @@ const Body = z
   .strict();
 
 /**
- * POST /api/contact: emails a visitor's message to the site owner (CONTACT_EMAIL). Nothing is stored
- * and the message is never logged. Five messages per hour per visitor.
+ * POST /api/contact: passes a visitor's message to the site owner, by email or through the
+ * database (lib/server/contact.ts). The message is never logged. Five messages per hour per visitor.
  */
 export async function POST(req: Request) {
   if (!contactOpen()) return fail(503, 'closed', 'The contact form is not open yet.');
@@ -31,16 +30,5 @@ export async function POST(req: Request) {
   try {
     if (!(await allow(`contact:${clientIp(req)}`, 5, 3600))) return fail(429, 'slow_down', 'Too many messages for now.');
   } catch { /* no database: the hidden field and the size caps still apply */ }
-  const text = [
-    `New message from the GrahaVaani contact page.`,
-    ``,
-    `From: ${name || '(no name)'} <${email}>`,
-    `About: ${topic}`,
-    ``,
-    message,
-    ``,
-    `Reply to ${email} to answer.`,
-  ].join('\n');
-  const sent = await sendMail(optionalEnv('CONTACT_EMAIL')!, `[GrahaVaani contact] ${topic}: ${(name || email).slice(0, 60)}`, text);
-  return sent ? ok() : fail(502, 'not_sent', 'The message could not be sent just now.');
+  return (await deliver({ name, email, topic, message })) ? ok() : fail(502, 'not_sent', 'The message could not be sent just now.');
 }

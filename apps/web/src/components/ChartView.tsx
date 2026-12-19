@@ -7,6 +7,7 @@ import { localToday } from '@/components/BirthFields';
 import { BirthForm, STORAGE_KEY } from '@/components/BirthForm';
 import { ProfileEditor } from '@/components/ProfileEditor';
 import { ProfileSwitcher } from '@/components/ProfilesManager';
+import { SampleChart } from '@/components/SampleChart';
 import { SouthIndianChart, type Placement } from '@/components/SouthIndianChart';
 import type { ChartData, Period, StoredChart } from '@/lib/chart-types';
 import {
@@ -123,7 +124,10 @@ export function ChartView() {
         <p className="lead">{a.profiles.empty}</p>
         <div className="panel">
           <h2>{a.profiles.addFirst}</h2>
-          <ProfileEditor firstProfile onDone={(p) => setActive(p.id)} />
+          <div className="form-beside">
+            <ProfileEditor firstProfile onDone={(p) => setActive(p.id)} />
+            <SampleChart />
+          </div>
         </div>
       </section>
     );
@@ -141,11 +145,14 @@ export function ChartView() {
   if (stored === undefined) return <p className="placeholder">{t.common.loading}</p>;
   if (!stored) {
     return (
-      <section>
-        <h1>{t.pages.chart.title}</h1>
-        <p className="lead">{t.pages.birth.lead}</p>
-        <BirthForm onSaved={(chart) => { setGuest(chart); window.scrollTo(0, 0); }} />
-        <p className="hint">{a.profiles.saveNudge} <Link href="/signup">{a.nav.signUp}</Link> · <Link href="/login?next=/chart">{a.nav.signIn}</Link></p>
+      <section className="form-beside">
+        <div>
+          <h1>{t.pages.chart.title}</h1>
+          <p className="lead">{t.pages.birth.lead}</p>
+          <BirthForm onSaved={(chart) => { setGuest(chart); window.scrollTo(0, 0); }} />
+          <p className="hint">{a.profiles.saveNudge} <Link href="/signup">{a.nav.signUp}</Link> · <Link href="/login?next=/chart">{a.nav.signIn}</Link></p>
+        </div>
+        <SampleChart />
       </section>
     );
   }

@@ -6,6 +6,7 @@ import { useId, useState, type FormEvent } from 'react';
 
 import { postJson } from '@/lib/account-client';
 import { useI18n } from '@/lib/i18n/client';
+import { LEGAL } from '@/lib/i18n/ui-legal';
 import { LOGIN } from '@/lib/i18n/ui-login';
 import { safeNext } from '@/lib/safe-next';
 
@@ -103,7 +104,8 @@ export function LoginForm({ next, mode = 'username' }: { next?: string; mode?: L
 }
 
 export function SignupForm({ devInbox, mode = 'username' }: { devInbox: boolean; mode?: LoginWith }) {
-  const { a, locale } = useI18n();
+  const { a, t, locale } = useI18n();
+  const [before, after] = LEGAL[locale].signup.split('{terms}');
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
@@ -142,8 +144,9 @@ export function SignupForm({ devInbox, mode = 'username' }: { devInbox: boolean;
       {mode === 'username' && <p className="notice small">{LOGIN[locale].noRecovery}</p>}
       <label className="check">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        <span>{a.signup.consent} <Link href="/privacy">Privacy</Link></span>
+        <span>{a.signup.consent} <Link href="/privacy">{t.privacy}</Link></span>
       </label>
+      <p className="hint">{before}<Link href="/terms">{t.terms}</Link>{after}</p>
       {error && <p className="error" role="alert">{error}</p>}
       <button type="submit" className="cta wide" disabled={busy}>{busy ? a.working : a.signup.button}</button>
     </form>

@@ -25,7 +25,9 @@ export function AccountMenu() {
     const next = pathname && !['/login', '/signup', '/'].includes(pathname) ? `?next=${encodeURIComponent(pathname)}` : '';
     return (
       <div className="account-links">
-        <Link href="/settings" aria-label={SET[locale].nav} title={SET[locale].nav} className="gear">⚙</Link>
+        <Link href="/settings" aria-label={SET[locale].nav} title={SET[locale].nav} className="gear">
+          <svg viewBox="0 0 24 24" className="line-icon" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></svg>
+        </Link>
         <Link href={`/login${next}`}>{a.nav.signIn}</Link>
         <Link href="/signup" className="pill primary">{a.nav.signUp}</Link>
       </div>
