@@ -10,10 +10,10 @@ import type { Panchang, Span } from '@/lib/panchang-types';
 import type { Direction, Quality, TodayResponse, Verdict } from '@/lib/today-types';
 
 /** Good-days questions (decision D29, personal mode), one per activity group the owner chose. */
-export const GOOD_TOOLS = ['good_vehicle', 'good_house', 'good_business', 'good_child'] as const;
+export const GOOD_TOOLS = ['good_vehicle', 'good_business'] as const;
 export type GoodTool = (typeof GOOD_TOOLS)[number];
 export const GOOD_ACTIVITY: Record<GoodTool, Activity> = {
-  good_vehicle: 'vehicle', good_house: 'gruhapravesam', good_business: 'business_start', good_child: 'annaprasana',
+  good_vehicle: 'vehicle', good_business: 'business_start',
 };
 /** How far ahead the Ask answer looks; the Good Days page offers up to 180. */
 export const GOOD_ASK_DAYS = 60;
@@ -28,7 +28,7 @@ export function isGoodTool(t: ToolId): t is GoodTool {
 /** Tools that need the person's birth details; the others need only a city and a day. */
 export const NEEDS_BIRTH: Record<ToolId, boolean> = {
   house_facing: true, my_basics: true, day_for_me: true, panchang_today: false, lagnam_now: false, match: false,
-  good_vehicle: true, good_house: true, good_business: true, good_child: true,
+  good_vehicle: true, good_business: true,
 };
 
 type Named = { name: string; start: string; end: string };

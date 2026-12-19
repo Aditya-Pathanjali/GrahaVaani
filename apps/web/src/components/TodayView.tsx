@@ -5,7 +5,8 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { localToday, PlaceSearch, type PlaceHit } from '@/components/BirthFields';
 import { BirthForm, STORAGE_KEY } from '@/components/BirthForm';
-import { DayNav, TimeList, Timeline, useDayTitle, useTimeRows } from '@/components/PanchangView';
+import { DayAlerts } from '@/components/DayAlerts';
+import { DayLimbs, DayNav, TimeList, Timeline, useDayTitle, useTimeRows } from '@/components/PanchangView';
 import { fmtClock, ProfileSwitcher } from '@/components/ProfilesManager';
 import { profilePlace, useAccount } from '@/lib/account-client';
 import type { StoredChart } from '@/lib/chart-types';
@@ -120,6 +121,8 @@ export function TodayView() {
     if (typeof b === 'object') {
       setGuest(b);
       setEditing(null);
+      // A first-time visitor has no city yet: use the birth city until they pick another.
+      if (!city) setCity(b.place);
       window.scrollTo(0, 0);
     }
   }
@@ -208,6 +211,14 @@ function Reading({ payload, now, dim, birthDate }: { payload: TodayPayload; now:
             beginnings, travel starts and important talks in this period.</p>
         </div>
       )}
+
+      {isToday && <DayAlerts payload={payload} />}
+
+      <section>
+        <h2>{t.panch.limbs}</h2>
+        <div className="table-wrap"><DayLimbs p={p} /></div>
+        <p className="small"><Link href={ROUTES.panchangam.path}>{t.nav.panchangam} →</Link></p>
+      </section>
 
       <TaraSection r={r} day={d} />
 

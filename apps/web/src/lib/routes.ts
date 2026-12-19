@@ -21,6 +21,7 @@ export const ROUTES = {
   settings: { path: '/settings', title: 'Settings', phase: 6, nav: false },
   terms: { path: '/terms', title: 'Terms', phase: 6, nav: false },
   privacy: { path: '/privacy', title: 'Privacy Policy', phase: 6, nav: false },
+  contact: { path: '/contact', title: 'Contact us', phase: 6, nav: false },
 } as const satisfies Record<string, SiteRoute>;
 
 export type RouteKey = keyof typeof ROUTES;

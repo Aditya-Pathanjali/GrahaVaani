@@ -27,8 +27,7 @@ const good = (activity: string) => `${ROUTES.goodDays.path}?activity=${activity}
 const PAGE: Record<ToolId, string> = {
   house_facing: ROUTES.chart.path, my_basics: ROUTES.chart.path, day_for_me: ROUTES.today.path,
   panchang_today: ROUTES.panchangam.path, lagnam_now: ROUTES.panchangam.path, match: ROUTES.compatibility.path,
-  good_vehicle: good(GOOD_ACTIVITY.good_vehicle), good_house: good(GOOD_ACTIVITY.good_house),
-  good_business: good(GOOD_ACTIVITY.good_business), good_child: good(GOOD_ACTIVITY.good_child),
+  good_vehicle: good(GOOD_ACTIVITY.good_vehicle), good_business: good(GOOD_ACTIVITY.good_business),
 };
 
 /** "Ask GrahaVaani" (decision D21, step C1): tap or type a question, get the engine's answer in fixed words. */
@@ -258,9 +257,7 @@ function Answer({ facts, city, who, tool }: { facts: Facts; city: string; who?: 
       lead = q.match;
       break;
     case 'good_vehicle':
-    case 'good_house':
-    case 'good_business':
-    case 'good_child': {
+    case 'good_business': {
       const g = GOOD[locale].ask;
       lead = facts.count ? g.lead(facts.count, facts.days) : g.none(facts.days);
       lines = facts.next.map((d) => `${longDate(d.date)}: ${span({ start: d.start, end: d.end }, d.date)}`);

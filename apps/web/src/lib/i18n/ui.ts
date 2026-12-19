@@ -538,7 +538,7 @@ const te: Dict = {
     nextSunrise: 'మరుసటి సూర్యోదయం',
     rightNow: 'ఇప్పుడు:',
     nothingRunning: 'రాహు కాలం, యమగండం, దుర్ముహూర్తం, వర్జ్యం ఏదీ నడవడం లేదు.',
-    limbs: 'పంచ అంగాలు',
+    limbs: 'పంచాంగాలు',
     tithi: 'తిథి',
     vaaram: 'వారం',
     nakshatram: 'నక్షత్రం',
