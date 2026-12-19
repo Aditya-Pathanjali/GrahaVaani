@@ -547,6 +547,24 @@ select, input, textarea { max-width: 100%; }
 .settings select { width: 100%; }
 .settings .check { min-width: 0; overflow-wrap: anywhere; }
 
+/* Your Good Days (D29) */
+.good-days { display: grid; gap: 1rem; }
+.good-controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: end; }
+.good-controls > label { display: grid; gap: 0.25rem; font-weight: 600; }
+.good-controls > label select { font: inherit; padding: 0.45rem 0.6rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.good-controls > :last-child { flex: 1 1 18rem; }
+.good-summary { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; }
+.good-summary h2 { margin: 0; }
+.good-sort { display: flex; gap: 0.4rem; }
+.good-sort .pill { cursor: pointer; font: inherit; font-size: 0.9rem; }
+.good-list { list-style: none; padding: 0; margin: 0.75rem 0 0; display: grid; gap: 0.6rem; }
+.good-day { border: 1px solid var(--line); border-left: 4px solid #3f8f4f; border-radius: 8px; background: #fff; padding: 0.6rem 0.9rem; }
+.good-day h3 { margin: 0; font-size: 1.05rem; }
+.good-day p { margin: 0.1rem 0 0.2rem; }
+.good-day ul { margin: 0; padding-left: 1.1rem; }
+.good-day .badge.good { background: #3f8f4f; }
+.good-days .dim { opacity: 0.55; }
+
 /* ---------- motion and finish (UI polish) ----------
    Adds on top of the styles above: no layout, colour or size changes. Entrance animations use
    fill-mode "backwards", so nothing keeps a transform once it has played (hover lifts and sticky

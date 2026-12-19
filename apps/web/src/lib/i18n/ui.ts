@@ -25,6 +25,7 @@ const en = {
     chart: 'Your Birth Chart',
     compatibility: 'Marriage Match',
     dasas: 'Dasas',
+    goodDays: 'Good Days',
     ask: 'Ask',
   },
   landing: {
@@ -250,6 +251,7 @@ const hi: Dict = {
     chart: 'आपकी जन्म कुंडली',
     compatibility: 'विवाह मिलान',
     dasas: 'दशाएँ',
+    goodDays: 'शुभ दिन',
     ask: 'पूछें',
   },
   landing: {
@@ -473,6 +475,7 @@ const te: Dict = {
     chart: 'మీ జాతకం',
     compatibility: 'వివాహ పొంతన',
     dasas: 'దశలు',
+    goodDays: 'మంచి రోజులు',
     ask: 'అడగండి',
   },
   landing: {
@@ -696,6 +699,7 @@ const kn: Dict = {
     chart: 'ನಿಮ್ಮ ಜಾತಕ',
     compatibility: 'ವಿವಾಹ ಹೊಂದಾಣಿಕೆ',
     dasas: 'ದಶೆಗಳು',
+    goodDays: 'ಶುಭ ದಿನಗಳು',
     ask: 'ಕೇಳಿ',
   },
   landing: {
@@ -919,6 +923,7 @@ const ta: Dict = {
     chart: 'உங்கள் ஜாதகம்',
     compatibility: 'திருமணப் பொருத்தம்',
     dasas: 'தசைகள்',
+    goodDays: 'நல்ல நாட்கள்',
     ask: 'கேளுங்கள்',
   },
   landing: {

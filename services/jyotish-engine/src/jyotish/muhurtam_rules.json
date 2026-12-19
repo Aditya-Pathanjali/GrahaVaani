@@ -1,0 +1,11 @@
+{
+  "_note": "Rule blocks for the good-days finder (decision D29). Copied from the shared pages of the Telugu edition of Muhurta Chintamani, never written from memory. An activity is offered only when source and reviewed_by are filled in. Keys: see the docstring of muhurtam.py.",
+  "vehicle": {"source": "", "reviewed_by": ""},
+  "gruhapravesam": {"source": "", "reviewed_by": ""},
+  "house_shift": {"source": "", "reviewed_by": ""},
+  "business_start": {"source": "", "reviewed_by": ""},
+  "annaprasana": {"source": "", "reviewed_by": ""},
+  "aksharabhyasam": {"source": "", "reviewed_by": ""},
+  "school_start": {"source": "", "reviewed_by": ""},
+  "property": {"source": "", "reviewed_by": ""}
+}

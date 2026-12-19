@@ -4,6 +4,7 @@ import type { ChartApiError, ChartResponse } from './chart-types';
 import type { MatchResponse } from './match-types';
 import { optionalEnv } from './env';
 import type { PanchangResponse } from './panchang-types';
+import type { MuhurtamResponse } from './muhurtam-types';
 import type { TodayResponse } from './today-types';
 
 /**
@@ -74,6 +75,13 @@ export function engineToday(
   req: { birth: BirthIn; day: string; place: PlaceIn },
 ): Promise<EngineResult<TodayResponse>> {
   return enginePost<TodayResponse>('/v1/today', req, 30_000);
+}
+
+/** POST /v1/muhurtam (decision D29): birth details, the event's place and a date range. Never logged. */
+export function engineMuhurtam(
+  req: { birth: BirthIn; place: PlaceIn; start: string; days: number; activity?: string },
+): Promise<EngineResult<MuhurtamResponse>> {
+  return enginePost<MuhurtamResponse>('/v1/muhurtam', req, 60_000);
 }
 
 /** Headers proving the request comes from this app: see services/jyotish-engine/src/jyotish/api/signing.py. */
