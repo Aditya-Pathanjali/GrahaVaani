@@ -1,0 +1,26 @@
+# Render Blueprint for the private chart engine (docs/going-live.md, section 2).
+# Render → New → Blueprint → this repo. The web app (apps/web) runs on Vercel, not here.
+services:
+  - type: web
+    name: grahavaani-engine
+    runtime: python
+    region: singapore        # next to Neon and Vercel sin1
+    # free: sleeps after 15 min idle, ~1 min to wake. For launch use standard (always on).
+    plan: free
+    branch: main
+    rootDir: services/jyotish-engine
+    buildCommand: pip install uv && uv sync --frozen --no-dev
+    # The virtualenv built above is kept, so the start needs no uv.
+    startCommand: .venv/bin/uvicorn jyotish.api.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /v1/health
+    autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - services/jyotish-engine/**
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      # Render makes a random value; copy it to Vercel as ENGINE_SIGNING_SECRET.
+      # With it set, the engine refuses any request the web app did not sign.
+      - key: ENGINE_SIGNING_SECRET
+        generateValue: true
