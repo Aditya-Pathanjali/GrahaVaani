@@ -19,6 +19,11 @@ export function accountsOpen(): boolean {
   return devMailEnabled() || resendEnabled();
 }
 
+/** The contact form needs an inbox to send to (CONTACT_EMAIL) and a working mail sender. */
+export function contactOpen(): boolean {
+  return accountsOpen() && !!optionalEnv('CONTACT_EMAIL');
+}
+
 export const CLOSED_MESSAGE = 'Creating accounts is not open yet on this test site. Everything else works without an account.';
 
 export function appUrl(path: string): string {

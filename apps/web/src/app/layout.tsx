@@ -7,6 +7,7 @@ import { LanguagePicker } from '@/components/LanguagePicker';
 import { NavLinks } from '@/components/NavLinks';
 import { AccountProvider } from '@/lib/account-client';
 import { dict } from '@/lib/i18n';
+import { CONTACT } from '@/lib/i18n/ui-contact';
 import { I18nProvider } from '@/lib/i18n/client';
 import { getDict } from '@/lib/i18n/server';
 import type { Profile } from '@/lib/profile-types';
@@ -52,6 +53,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <p>{t.disclaimer}</p>
               <p>
                 <Link href={ROUTES.terms.path}>{t.terms}</Link> · <Link href={ROUTES.privacy.path}>{t.privacy}</Link> ·
+                {' '}<Link href={ROUTES.contact.path}>{CONTACT[locale].link}</Link> ·
                 Place data © GeoNames (CC BY 4.0)
               </p>
             </footer>

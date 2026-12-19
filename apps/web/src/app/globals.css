@@ -686,3 +686,10 @@ table, .time-chip, .timeline .ticks, .score-ring span, .pd-row, .good-day b, .wi
     header.site { animation: gv-header-shadow linear both; animation-timeline: scroll(root); animation-range: 0 80px; }
   }
 }
+
+/* ---------- Contact page ---------- */
+.contact-form { display: grid; gap: 0.9rem; max-width: 40rem; }
+.contact-form label { display: grid; gap: 0.3rem; }
+.contact-form textarea { width: 100%; font: inherit; }
+.contact-form .cta { justify-self: start; }
+.contact-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
