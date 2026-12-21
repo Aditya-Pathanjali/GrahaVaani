@@ -1,11 +1,11 @@
 import type { NextConfig } from 'next';
 
 /**
- * Security headers on every page and route. The CSP sets only what cannot break Next's inline
- * scripts: no framing (clickjacking), no plugins, forms and <base> only to this site.
+ * Security headers on every page and route. Pages get their strict, per-request CSP (with a script
+ * nonce) from src/proxy.ts; API routes, static files and the service worker get the fixed one below.
  */
+const FIXED_CSP = "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 const SECURITY_HEADERS = [
-  { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
@@ -16,7 +16,12 @@ const SECURITY_HEADERS = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
-    return [{ source: '/:path*', headers: SECURITY_HEADERS }];
+    return [
+      { source: '/:path*', headers: SECURITY_HEADERS },
+      { source: '/api/:path*', headers: [{ key: 'Content-Security-Policy', value: "default-src 'none'; frame-ancestors 'none'" }] },
+      { source: '/_next/static/:path*', headers: [{ key: 'Content-Security-Policy', value: FIXED_CSP }] },
+      { source: '/sw.js', headers: [{ key: 'Content-Security-Policy', value: FIXED_CSP }] },
+    ];
   },
   // This repo keeps a hand-written CLAUDE.md at the root; don't let `next dev` add AGENTS.md files.
   agentRules: false,
@@ -32,6 +37,8 @@ const nextConfig: NextConfig = {
     '/api/compatibility': ['./data/places.tsv'],
     '/api/panchang': ['./data/places.tsv'],
     '/api/today': ['./data/places.tsv'],
+    '/api/good-days': ['./data/places.tsv'],
+    '/api/good-days/**': ['./data/places.tsv'],
   },
 };
 

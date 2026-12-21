@@ -8,6 +8,7 @@ import { from24h, postJson, profilePlace } from '@/lib/account-client';
 import type { ChartApiError, TimeCandidate } from '@/lib/chart-types';
 import { useI18n } from '@/lib/i18n/client';
 import { RELATIONS, type Profile, type Relation } from '@/lib/profile-types';
+import { PrivacyLine } from '@/components/PrivacyNote';
 
 export type ProfileDraft = {
   name: string;
@@ -146,7 +147,7 @@ export function ProfileEditor({ profile, initial, onDone, onCancel, firstProfile
         <button type="submit" className="cta" disabled={busy}>{busy ? a.working : a.profiles.save}</button>
         {onCancel && <button type="button" className="secondary" onClick={onCancel} disabled={busy}>{a.profiles.cancel}</button>}
       </div>
-      <p className="hint">🔒 Saved birth details are encrypted and only you can see them. You can download or delete them from your account.</p>
+      <PrivacyLine kind="saved" />
     </form>
   );
 }

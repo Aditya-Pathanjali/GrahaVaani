@@ -328,3 +328,49 @@ def good_days(req: MuhurtamRequest) -> dict:
         "birth_rasi": chart["janma"]["rasi"],
         **found,
     }
+
+
+class MuhurtamTogetherRequest(BaseModel):
+    """Two to four people's birth details, the place of the event, the first day and how many days."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    births: list[BirthIn] = Field(min_length=2, max_length=4)
+    place: PlaceIn
+    start: dt.date
+    days: int = Field(default=mu.DEFAULT_DAYS, ge=1, le=mu.MAX_DAYS)
+    node: Literal["mean", "true"] = "mean"
+
+
+@app.post("/v1/muhurtam/together")
+def good_days_together(req: MuhurtamTogetherRequest) -> dict:
+    """Good days for several people at once (owner request 2026-12-20): personal mode, strict.
+
+    A window is kept only where every person's Tarabalam and Chandrabalam are good together.
+    """
+    _check_dates(*(b.date for b in req.births), req.start)
+    charts = []
+    for b in req.births:
+        local, offset = _local_and_offset(b.date, b.time, b.zone, b.fold)
+        try:
+            charts.append(run_chart(
+                date=b.date.isoformat(), time=local.strftime("%H:%M:%S"),
+                tz_hours=offset.total_seconds() / 3600.0, lat=b.lat, lon=b.lon,
+                today=req.start.isoformat(), node=req.node,
+            ))
+        except EngineRunError as exc:
+            raise _error(500, "engine_failed", str(exc)) from exc
+    try:
+        found = mu.find_days(mu.PERSONAL, {"zone": req.place.zone, "lat": req.place.lat, "lon": req.place.lon},
+                             req.start, req.days, [mu.person_from_chart(c) for c in charts])
+    except PanchangError as exc:
+        raise _error(422, exc.error, exc.message) from exc
+    except mu.MuhurtamError as exc:
+        raise _error(422, exc.code, str(exc)) from exc
+
+    return {
+        "engine_version": ENGINE_VERSION,
+        "mode": "personal",
+        "people": [{"birth_star": c["janma"]["nakshatra"], "birth_rasi": c["janma"]["rasi"]} for c in charts],
+        **found,
+    }

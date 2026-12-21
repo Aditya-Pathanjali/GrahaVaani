@@ -26,6 +26,10 @@ Rule block keys (all optional; a missing key means "no condition"):
   person.avoid_8th_lagna          true: skip the lagnam 8th from the person's birth lagnam
   daytime_only                    true: sunrise to sunset only
   min_minutes                     shortest window worth listing (default 24, half a muhurtam)
+
+Several people (owner request 2026-12-20, "good days together"): ``person`` may be a list.
+The person rules then apply to each of them strictly: a window is kept only where every
+person's Tarabalam and Chandrabalam hold at the same time. Checks carry a ``person`` index.
 """
 
 from __future__ import annotations
@@ -140,8 +144,18 @@ def _panchang(date: dt.date, zone: str, lat: float, lon: float) -> dict:
     return panchang(date, zone, lat, lon)
 
 
-def judge_day(block: dict, pan: dict, person: dict | None, eclipses: list[Span]) -> dict:
-    """Checks and good windows of one panchangam day for one rule block."""
+def _people(person: dict | list[dict] | None) -> list[dict]:
+    return [] if person is None else list(person) if isinstance(person, list) else [person]
+
+
+def tara_name(birth_nak: int, nak: int) -> str:
+    return TARAS[((nak - birth_nak) % 27) % 9][0]
+
+
+def judge_day(block: dict, pan: dict, person: dict | list[dict] | None, eclipses: list[Span]) -> dict:
+    """Checks and good windows of one panchangam day for one rule block (one person or several)."""
+    people = _people(person)
+    many = len(people) > 1
     checks: list[dict] = []
 
     def check(code: str, ok: bool, **detail) -> bool:
@@ -175,12 +189,12 @@ def judge_day(block: dict, pan: dict, person: dict | None, eclipses: list[Span])
     base: list[Span] = [(sunrise, sunset if block.get("daytime_only") else nxt)]
     spans = base
 
-    def keep(code: str, segs: list[dict], ok) -> None:
+    def keep(code: str, segs: list[dict], ok, who: int | None = None) -> None:
         # Each condition is reported on its own (does it hold at any time of the day?),
         # and the good windows are where all of them hold together.
         nonlocal spans
         own = _intersect(base, _where(segs, ok))
-        checks.append({"code": code, "ok": bool(own)})
+        checks.append({"code": code, "ok": bool(own), **({"person": who} if who is not None else {})})
         spans = _intersect(spans, own)
 
     if "tithi_good" in block or "tithi_never" in block:
@@ -195,14 +209,17 @@ def judge_day(block: dict, pan: dict, person: dict | None, eclipses: list[Span])
         keep("karana", pan["karana"], lambda s: not s["is_vishti"])
     lagnas = set(block.get("lagna_good", RASIS))
     p_rules = block.get("person", {})
-    if person and p_rules.get("avoid_8th_lagna") and person.get("lagna") is not None:
-        lagnas.discard(RASIS[(person["lagna"] + 7) % 12])
+    for pp in people:
+        if p_rules.get("avoid_8th_lagna") and pp.get("lagna") is not None:
+            lagnas.discard(RASIS[(pp["lagna"] + 7) % 12])
     if lagnas != set(RASIS) and pan.get("lagna"):
         keep("lagna", pan["lagna"], lambda s: s["name"] in lagnas)
-    if person and p_rules.get("tarabalam"):
-        keep("tarabalam", pan["nakshatra"], lambda s: _tara_ok(p_rules["tarabalam"], person["nakshatra"], NAKSHATRAS.index(s["name"])))
-    if person and p_rules.get("chandrabalam"):
-        keep("chandrabalam", pan["moon_rasi"], lambda s: _chandra_ok(p_rules["chandrabalam"], person["rasi"], RASIS.index(s["name"])))
+    for i, pp in enumerate(people):
+        who = i if many else None
+        if p_rules.get("tarabalam"):
+            keep("tarabalam", pan["nakshatra"], lambda s, n=pp["nakshatra"]: _tara_ok(p_rules["tarabalam"], n, NAKSHATRAS.index(s["name"])), who)
+        if p_rules.get("chandrabalam"):
+            keep("chandrabalam", pan["moon_rasi"], lambda s, r=pp["rasi"]: _chandra_ok(p_rules["chandrabalam"], r, RASIS.index(s["name"])), who)
 
     # Bad periods are cut out of whatever is left.
     av = pan["avoid_times"]
@@ -219,12 +236,14 @@ def judge_day(block: dict, pan: dict, person: dict | None, eclipses: list[Span])
     windows = []
     for a, b in spans:
         mid = a + (b - a) / 2
+        nak = (_at(pan["nakshatra"], mid) or {}).get("name")
         windows.append({
             "start": a.isoformat(), "end": b.isoformat(), "minutes": round((b - a).total_seconds() / 60),
             "tithi": (_at(pan["tithi"], mid) or {}).get("name"),
             "nakshatra": (_at(pan["nakshatra"], mid) or {}).get("name"),
             "lagna": (_at(pan.get("lagna") or [], mid) or {}).get("name"),
             "good_time_overlap": any(c < b and d > a for c, d in good_times),
+            **({"taras": [tara_name(pp["nakshatra"], NAKSHATRAS.index(nak)) for pp in people]} if many and nak else {}),
         })
 
     if day_ok and not windows and all(x["ok"] for x in checks):
@@ -236,7 +255,7 @@ def judge_day(block: dict, pan: dict, person: dict | None, eclipses: list[Span])
 
 
 # ---------- a date range ----------
-def find_days(block: dict, place: dict, start: dt.date, days: int = DEFAULT_DAYS, person: dict | None = None) -> dict:
+def find_days(block: dict, place: dict, start: dt.date, days: int = DEFAULT_DAYS, person: dict | list[dict] | None = None) -> dict:
     """Suitable days in [start, start + days) at ``place`` ({zone, lat, lon}), best first."""
     if not 1 <= days <= MAX_DAYS:
         raise MuhurtamError("bad_range", f"The range must be 1 to {MAX_DAYS} days.")
@@ -251,9 +270,21 @@ def find_days(block: dict, place: dict, start: dt.date, days: int = DEFAULT_DAYS
     return {
         "from": start.isoformat(), "days": days,
         "suitable": suitable,
-        "not_suitable": [{"date": r["date"], "failed": [x["code"] for x in r["checks"] if not x["ok"]]} for r in results if not r["suitable"]],
+        "not_suitable": [_not_suitable(r) for r in results if not r["suitable"]],
         "eclipses": [{"body": e["body"], "type": e["type"], "start": c.iso(e["start"]), "end": c.iso(e["end"])} for e in ecl],
     }
 
 
-__all__ = ["ACTIVITIES", "DEFAULT_DAYS", "PERSONAL", "MAX_DAYS", "MuhurtamError", "find_days", "judge_day", "load_rules", "person_from_chart", "ready"]
+def _not_suitable(r: dict) -> dict:
+    failed = [x for x in r["checks"] if not x["ok"]]
+    out = {"date": r["date"], "failed": list(dict.fromkeys(x["code"] for x in failed))}
+    who: dict[str, list[int]] = {}
+    for x in failed:
+        if "person" in x:
+            who.setdefault(x["code"], []).append(x["person"])
+    if who:
+        out["people"] = who
+    return out
+
+
+__all__ = ["ACTIVITIES", "DEFAULT_DAYS", "PERSONAL", "MAX_DAYS", "MuhurtamError", "find_days", "judge_day", "load_rules", "person_from_chart", "ready", "tara_name"]

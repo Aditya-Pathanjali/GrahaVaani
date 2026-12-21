@@ -27,3 +27,22 @@ export type MuhurtamResponse = {
 };
 
 export type GoodDaysPayload = { place: { id: number; label: string }; response: MuhurtamResponse };
+
+/** "Good days together" (owner request 2026-12-20): the engine's /v1/muhurtam/together answer, strict for everyone. */
+export type TogetherWindow = GoodWindow & { taras: string[] };
+export type TogetherDay = Omit<GoodDay, 'windows' | 'checks'> & {
+  checks: (GoodCheck & { person?: number })[];
+  windows: TogetherWindow[];
+};
+export type TogetherResponse = {
+  engine_version: string;
+  mode: 'personal';
+  people: { birth_star: string; birth_rasi: string }[];
+  from: string;
+  days: number;
+  suitable: TogetherDay[];
+  /** ``people`` names, for each failed person check, which people (0-based) it failed for. */
+  not_suitable: { date: string; failed: string[]; people?: Record<string, number[]> }[];
+  eclipses: MuhurtamResponse['eclipses'];
+};
+export type TogetherPayload = { place: { id: number; label: string }; response: TogetherResponse };

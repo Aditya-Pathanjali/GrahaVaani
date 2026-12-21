@@ -9,6 +9,7 @@ import type { TimeCandidate } from '@/lib/chart-types';
 import { NAKSHATRAS } from '@/lib/glossary';
 import { useI18n } from '@/lib/i18n/client';
 import type { MatchPayload } from '@/lib/match-types';
+import { PrivacyLine } from '@/components/PrivacyNote';
 
 const STORAGE_KEY = 'grahavaani:match';
 
@@ -251,10 +252,8 @@ export function MatchForm() {
         {error && <p className="error" role="alert">{error}</p>}
 
         <button type="submit" className="cta" disabled={busy}>{busy ? t.match.matching : t.match.check}</button>
-        <p className="hint">
-          Details are sent only to compute the match and are not stored on the server. Matching is for people aged 18
-          or over.
-        </p>
+        <PrivacyLine />
+        <p className="hint">Matching is for people aged 18 or over.</p>
       </form>
 
       <div ref={resultRef}>{result && <MatchView payload={result} />}</div>

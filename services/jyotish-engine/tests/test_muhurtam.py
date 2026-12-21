@@ -194,3 +194,83 @@ def test_api_personal_mode_until_rules_are_reviewed() -> None:
 def test_api_rejects_bad_input() -> None:
     assert _post(days=181).status_code == 422
     assert _post(activity="wedding").status_code == 422
+
+
+# ---------- several people ("good days together", strict) ----------
+# Synthetic chart B (made up, not a real person): 1988-03-05 06:30 IST, Hyderabad.
+@pytest.fixture(scope="module")
+def person_b() -> dict:
+    ch = run_chart(date="1988-03-05", time="06:30:00", tz_hours=5.5, lat=HYD[0], lon=HYD[1], today="2026-12-18", node="mean")
+    return mu.person_from_chart(ch)
+
+
+def _good_for(pp: dict, nak: str, moon: str) -> bool:
+    tara_ok = TARAS[((NAKSHATRAS.index(nak) - pp["nakshatra"]) % 27) % 9][1] == "good"
+    return tara_ok and (RASIS.index(moon) - pp["rasi"]) % 12 + 1 in GOOD_CHANDRA
+
+
+def test_together_windows_are_good_for_everyone(person: dict, person_b: dict) -> None:
+    assert person["nakshatra"] != person_b["nakshatra"], "the two synthetic charts should differ"
+    found = mu.find_days(mu.PERSONAL, VIJAYAWADA, dt.date(2026, 12, 18), 60, [person, person_b])
+    assert found["suitable"]
+    for day in found["suitable"]:
+        pan = panchang(dt.date.fromisoformat(day["date"]), **VIJAYAWADA)
+        for w in day["windows"]:
+            a, b = mu._t(w["start"]), mu._t(w["end"])
+            assert len(w["taras"]) == 2
+            for t in (a + (b - a) * k / 4 for k in range(1, 4)):
+                nak, moon = _inside(pan["nakshatra"], t)["name"], _inside(pan["moon_rasi"], t)["name"]
+                assert _good_for(person, nak, moon) and _good_for(person_b, nak, moon), (day["date"], w)
+
+
+def test_together_is_never_looser_than_each_person(person: dict, person_b: dict) -> None:
+    start = dt.date(2026, 12, 18)
+    both = {d["date"] for d in mu.find_days(mu.PERSONAL, VIJAYAWADA, start, 60, [person, person_b])["suitable"]}
+    a = {d["date"] for d in mu.find_days(mu.PERSONAL, VIJAYAWADA, start, 60, person)["suitable"]}
+    b = {d["date"] for d in mu.find_days(mu.PERSONAL, VIJAYAWADA, start, 60, person_b)["suitable"]}
+    assert both <= a & b
+
+
+def test_together_names_who_a_day_fails_for(person: dict, person_b: dict) -> None:
+    found = mu.find_days(mu.PERSONAL, VIJAYAWADA, dt.date(2026, 12, 18), 60, [person, person_b])
+    named = [d for d in found["not_suitable"] if "people" in d]
+    assert named
+    for d in named:
+        for code, who in d["people"].items():
+            assert code in d["failed"] and set(who) <= {0, 1}
+
+
+def test_one_person_list_matches_one_person(person: dict) -> None:
+    start = dt.date(2026, 12, 18)
+    assert mu.find_days(mu.PERSONAL, VIJAYAWADA, start, 20, [person]) == mu.find_days(mu.PERSONAL, VIJAYAWADA, start, 20, person)
+
+
+def _post_together(births: list[dict], **extra):
+    from fastapi.testclient import TestClient
+
+    from jyotish.api.app import app
+
+    body = {"births": births, "place": VIJAYAWADA, "start": "2026-12-18", "days": 30, **extra}
+    return TestClient(app).post("/v1/muhurtam/together", json=body)
+
+
+BIRTH_A = {"date": "1999-07-23", "time": "11:08:00", "zone": "Asia/Kolkata", "lat": 16.5062, "lon": 80.648}
+BIRTH_B = {"date": "1988-03-05", "time": "06:30:00", "zone": "Asia/Kolkata", "lat": HYD[0], "lon": HYD[1]}
+
+
+def test_api_together() -> None:
+    res = _post_together([BIRTH_A, BIRTH_B])
+    assert res.status_code == 200, res.text
+    out = res.json()
+    assert out["mode"] == "personal" and len(out["people"]) == 2
+    assert out["people"][0] == {"birth_star": "Anuradha", "birth_rasi": "Vruschikam"}
+    for day in out["suitable"]:
+        oks = [(c["code"], c.get("person"), c["ok"]) for c in day["checks"] if c["code"] in ("tarabalam", "chandrabalam")]
+        assert sorted((c, p) for c, p, _ in oks) == [("chandrabalam", 0), ("chandrabalam", 1), ("tarabalam", 0), ("tarabalam", 1)]
+        assert all(ok for *_, ok in oks)
+
+
+def test_api_together_needs_two_to_four_people() -> None:
+    assert _post_together([BIRTH_A]).status_code == 422
+    assert _post_together([BIRTH_A] * 5).status_code == 422
+    assert _post_together([BIRTH_A, BIRTH_B], activity="vehicle").status_code == 422

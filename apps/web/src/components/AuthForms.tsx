@@ -9,6 +9,7 @@ import { useI18n } from '@/lib/i18n/client';
 import { LEGAL } from '@/lib/i18n/ui-legal';
 import { LOGIN } from '@/lib/i18n/ui-login';
 import { safeNext } from '@/lib/safe-next';
+import { PrivacyLine } from '@/components/PrivacyNote';
 
 export function PasswordInput({ label, value, onChange, autoComplete, hint }: {
   label: string;
@@ -149,6 +150,7 @@ export function SignupForm({ devInbox, mode = 'username' }: { devInbox: boolean;
       <p className="hint">{before}<Link href="/terms">{t.terms}</Link>{after}</p>
       {error && <p className="error" role="alert">{error}</p>}
       <button type="submit" className="cta wide" disabled={busy}>{busy ? a.working : a.signup.button}</button>
+      <PrivacyLine kind="signup" />
     </form>
   );
 }

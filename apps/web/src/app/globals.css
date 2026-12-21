@@ -586,6 +586,15 @@ select, input, textarea { max-width: 100%; }
 
 /* Your Good Days (D29) */
 .good-days { display: grid; gap: 1rem; }
+.good-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1rem; }
+.good-tabs a { text-decoration: none; }
+.together-form { display: grid; gap: 0.9rem; justify-items: start; }
+.together-people { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); width: 100%; }
+.together-star { margin-right: 1rem; }
+.save-profile { display: grid; gap: 0.5rem; padding: 0.6rem; border: 1px dashed var(--line); border-radius: var(--r-sm); margin-top: 0.5rem; }
+.save-actions { display: flex; gap: 0.75rem; align-items: center; }
+.together-taras { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; margin-top: 0.25rem; }
+.together-taras .chip { margin-left: 0; }
 .good-controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: start; }
 .good-controls > label { display: grid; gap: 0.25rem; font-weight: 600; }
 .good-controls > label select { font: inherit; padding: 0.45rem 2.1rem 0.45rem 0.6rem; border: 1px solid var(--field-line); border-radius: var(--r-sm); background-color: var(--surface); }
@@ -747,3 +756,12 @@ table, .time-chip, .timeline .ticks, .score-ring span, .pd-row, .good-day b, .wi
 .legal section { scroll-margin-top: 8rem; }
 .legal ul { padding-left: 1.25rem; }
 .legal li + li { margin-top: 0.35rem; }
+
+/* Privacy line and one-time banner (owner request 2026-12-20). */
+.privacy-line { margin-top: 0.5rem; }
+.privacy-banner { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 50; width: min(44rem, calc(100% - 2rem));
+  display: flex; gap: 0.9rem; align-items: center; padding: 0.8rem 1rem; background: var(--surface); border: 1px solid var(--line);
+  border-left: 4px solid var(--good); border-radius: var(--r-sm); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14); }
+.privacy-banner p { margin: 0; flex: 1; font-size: 0.92rem; }
+.privacy-banner .cta { flex: none; }
+@media (max-width: 560px) { .privacy-banner { flex-direction: column; align-items: stretch; bottom: 0.5rem; } }

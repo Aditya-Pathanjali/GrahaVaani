@@ -8,6 +8,7 @@ import type { ChartApiError, StoredChart, TimeCandidate } from '@/lib/chart-type
 import { from24h } from '@/lib/account-client';
 import { useI18n } from '@/lib/i18n/client';
 import { ROUTES } from '@/lib/routes';
+import { PrivacyLine } from '@/components/PrivacyNote';
 
 export const STORAGE_KEY = 'grahavaani:chart';
 
@@ -101,10 +102,7 @@ export function BirthForm({ next = 'chart', onSaved, initial, submitLabel }: {
       <button type="submit" className="cta" disabled={busy}>
         {busy ? t.common.computing : submitLabel ?? t.birth.showChart}
       </button>
-      <p className="hint">
-        Your birth details are sent only to compute the chart. They are not stored on the server; the result stays in
-        this browser tab.
-      </p>
+      <PrivacyLine />
     </form>
   );
 }

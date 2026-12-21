@@ -17,6 +17,7 @@ import { getSettings } from '@/lib/server/settings';
 import { SettingsProvider } from '@/lib/settings-client';
 import { currentUser } from '@/lib/server/session';
 import { fontVars } from './fonts';
+import { PrivacyBanner } from '@/components/PrivacyNote';
 import './globals.css';
 import './home.css';
 
@@ -52,6 +53,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             </header>
             <main>{children}</main>
             <SiteFooter signedIn={!!user} />
+            <PrivacyBanner />
           </div>
         </SettingsProvider>
         </AccountProvider>

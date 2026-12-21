@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 
 import { GoodDaysView } from '@/components/GoodDaysView';
+import { GoodDaysTabs } from '@/components/GoodTogetherView';
 import { getDict } from '@/lib/i18n/server';
 import { GOOD } from '@/lib/i18n/ui-good';
 
@@ -14,6 +15,7 @@ export default async function Page() {
     <section>
       <h1>{g.title}</h1>
       <p className="lead">{g.subtitle}. {g.lead}</p>
+      <GoodDaysTabs current="one" />
       <GoodDaysView />
     </section>
   );

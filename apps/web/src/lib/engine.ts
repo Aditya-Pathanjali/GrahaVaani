@@ -4,7 +4,7 @@ import type { ChartApiError, ChartResponse } from './chart-types';
 import type { MatchResponse } from './match-types';
 import { optionalEnv } from './env';
 import type { PanchangResponse } from './panchang-types';
-import type { MuhurtamResponse } from './muhurtam-types';
+import type { MuhurtamResponse, TogetherResponse } from './muhurtam-types';
 import type { TodayResponse } from './today-types';
 
 /**
@@ -82,6 +82,13 @@ export function engineMuhurtam(
   req: { birth: BirthIn; place: PlaceIn; start: string; days: number; activity?: string },
 ): Promise<EngineResult<MuhurtamResponse>> {
   return enginePost<MuhurtamResponse>('/v1/muhurtam', req, 60_000);
+}
+
+/** POST /v1/muhurtam/together: two to four people's birth details; good only where it is good for all. Never logged. */
+export function engineMuhurtamTogether(
+  req: { births: BirthIn[]; place: PlaceIn; start: string; days: number },
+): Promise<EngineResult<TogetherResponse>> {
+  return enginePost<TogetherResponse>('/v1/muhurtam/together', req, 90_000);
 }
 
 /** Headers proving the request comes from this app: see services/jyotish-engine/src/jyotish/api/signing.py. */
