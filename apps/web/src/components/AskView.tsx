@@ -9,18 +9,22 @@ import { ProfileSwitcher } from '@/components/ProfilesManager';
 import { birthFrom, readBirth, type Birth } from '@/components/TodayView';
 import type { AskReply } from '@/app/api/ask/route';
 import { profilePlace, useAccount } from '@/lib/account-client';
-import { routeQuestion } from '@/lib/ask/router';
+import { PredictionAnswer } from '@/components/PredictionAnswer';
+import { toRange, type Topic } from '@/lib/ask/predict';
+import { routeQuestion, type PredictionQuestion } from '@/lib/ask/router';
 import { GOOD_ACTIVITY, NEEDS_BIRTH, TOOLS, type Facts, type ToolId } from '@/lib/ask/tools';
 import { GOOD } from '@/lib/i18n/ui-good';
 import type { StoredChart } from '@/lib/chart-types';
 import { useI18n } from '@/lib/i18n/client';
 import { ASK } from '@/lib/i18n/ui-ask';
+import { PREDICTIONS } from '@/lib/i18n/ui-predictions';
+import type { PredictionDetail } from '@/lib/predictions-types';
 import type { Span } from '@/lib/panchang-types';
 import { ROUTES } from '@/lib/routes';
 import { useClock, useSettings } from '@/lib/settings-client';
 
-type State = 'loading' | 'done' | 'error' | 'needBirth' | 'needCity' | 'unknown' | 'never';
-type Entry = { id: number; text: string; state: State; tool?: ToolId; reply?: AskReply; who?: string; error?: string };
+type State = 'loading' | 'done' | 'error' | 'needBirth' | 'needCity' | 'unknown' | 'never' | 'help' | 'others';
+type Entry = { id: number; text: string; state: State; tool?: ToolId; reply?: AskReply; predict?: PredictionQuestion; detail?: PredictionDetail; who?: string; error?: string };
 
 /** Where each answer's "Open the full page" link goes. */
 const good = (activity: string) => `${ROUTES.goodDays.path}?activity=${activity}`;
@@ -34,12 +38,17 @@ const PAGE: Record<ToolId, string> = {
 export function AskView() {
   const { locale, a } = useI18n();
   const q = ASK[locale];
+  const p = PREDICTIONS[locale];
   const { me, active } = useAccount();
   const { settings, ready, update: updateSettings } = useSettings();
   const [guest, setGuest] = useState<Birth | 'missing' | 'old' | null>(null);
   const [city, setCity] = useState<PlaceHit | null>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [text, setText] = useState('');
+  /** Asked for with marriage answers only: a saved profile already has it. */
+  const [guestGender, setGuestGender] = useState<'male' | 'female' | 'other' | ''>('');
+  const lastTopic = useRef<Topic | null>(null);
+  const readings = useRef(new Map<string, PredictionDetail>());
   const nextId = useRef(1);
   const bottom = useRef<HTMLDivElement>(null);
 
@@ -101,9 +110,39 @@ export function AskView() {
     else update(id, { state: 'error', error: (res.status < 500 && body?.message) || q.failed });
   }
 
+  /** Predictions (D32): the engine works them out for this person now, whether or not they were opened before. */
+  async function runPrediction(id: number, question: PredictionQuestion, person: Birth | null, gender = active?.gender ?? (guestGender || undefined)) {
+    if (!person) return update(id, { state: 'needBirth' });
+    update(id, { state: 'loading', who: person.name || '' });
+    const today = localToday();
+    const { topic, asksWhen, past } = question;
+    let when = question.when ? toRange(question.when, person.date) : undefined;
+    // "When did I ...?" looks back over the last four years.
+    if (!when && asksWhen && past && !topic.show) when = { from: `${Number(today.slice(0, 4)) - 4}${today.slice(4) === '-02-29' ? '-02-28' : today.slice(4)}`, to: today };
+    const body = JSON.stringify({ date: person.date, time: person.time, placeId: person.placeId, today, fold: person.fold ?? undefined, gender, when });
+    const key = topic.area + body;
+    const known = readings.current.get(key);
+    if (known) return update(id, { state: 'done', detail: known });
+    try {
+      const res = await fetch(`/api/predictions/${topic.area}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+      const data = (await res.json().catch(() => null)) as (PredictionDetail & { message?: string }) | null;
+      if (!res.ok || !data) return update(id, { state: 'error', error: (res.status < 500 && data?.message) || q.failed });
+      readings.current.set(key, data);
+      update(id, { state: 'done', detail: data });
+    } catch {
+      update(id, { state: 'error', error: q.offline });
+    }
+  }
+
   function ask(questionText: string, tool?: ToolId) {
     const id = nextId.current++;
-    const route = tool ? { kind: 'tool' as const, tool } : routeQuestion(questionText);
+    const route = tool ? { kind: 'tool' as const, tool } : routeQuestion(questionText, localToday(), lastTopic.current);
+    if (route.kind === 'predict') {
+      lastTopic.current = route.ask.topic;
+      setEntries((list) => [...list, { id, text: questionText, state: 'loading', predict: route.ask }]);
+      void runPrediction(id, route.ask, birth);
+      return;
+    }
     if (route.kind !== 'tool') {
       setEntries((list) => [...list, { id, text: questionText, state: route.kind }]);
       return;
@@ -122,16 +161,18 @@ export function AskView() {
 
   function savedDetails(entry: Entry, chart: StoredChart) {
     const b = birthFrom(chart);
-    if (typeof b !== 'object' || !entry.tool) return;
+    if (typeof b !== 'object') return;
     setGuest(b);
+    if (entry.predict) void runPrediction(entry.id, entry.predict, b);
     // A first-time visitor has no city yet: use the birth city until they pick another.
     const where = city ?? b.place;
     if (!city) setCity(where);
-    void run(entry.id, entry.tool, b, where);
+    if (entry.tool) void run(entry.id, entry.tool, b, where);
   }
 
   const chips = (
     <div className="ask-chips" role="group" aria-label={q.tryThese}>
+      {p.samples.map((s) => <button key={s} type="button" className="chip-button" onClick={() => ask(s)}>{s}</button>)}
       {TOOLS.map((tool) => (
         <button key={tool} type="button" className="chip-button" onClick={() => ask(q.questions[tool], tool)}>
           {q.questions[tool]}
@@ -157,6 +198,8 @@ export function AskView() {
               {e.state === 'loading' && <p className="muted">{q.thinking}</p>}
               {e.state === 'error' && <p role="alert">{e.error}</p>}
               {e.state === 'never' && <p>{q.never}</p>}
+              {e.state === 'others' && <p>{p.others}</p>}
+              {e.state === 'help' && <p>{p.help}</p>}
               {e.state === 'needCity' && <p>{q.pickCity}</p>}
               {e.state === 'unknown' && <><p>{q.unknown}</p>{chips}</>}
               {e.state === 'needBirth' && (
@@ -168,6 +211,22 @@ export function AskView() {
                     <BirthForm onSaved={(chart) => savedDetails(e, chart)} submitLabel={a.profiles.showReading} />
                   </>
                 )
+              )}
+              {e.state === 'done' && e.detail && e.predict && (
+                <>
+                  <PredictionAnswer ask={e.predict} d={e.detail} who={e.who} forWhom={e.who ? q.forWhom(e.who) : q.forYou} />
+                  {e.predict.topic.area === 'marriage' && !active && (
+                    <label className="pred-gender">Gender (optional). Tradition looks at a different planet for men and women.
+                      <select value={guestGender} onChange={(ev) => {
+                        const g = ev.target.value as typeof guestGender;
+                        setGuestGender(g);
+                        void runPrediction(e.id, e.predict as PredictionQuestion, birth, g || undefined);
+                      }}>
+                        <option value="">Not given</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option>
+                      </select>
+                    </label>
+                  )}
+                </>
               )}
               {e.state === 'done' && e.reply && e.tool && (
                 <Answer facts={e.reply.facts} city={e.reply.place.label} who={e.who} tool={e.tool} />
@@ -184,7 +243,7 @@ export function AskView() {
       <form className="ask-input" onSubmit={submit}>
         <label className="sr-only" htmlFor="ask-text">{q.placeholder}</label>
         <input id="ask-text" type="text" value={text} maxLength={300} autoComplete="off"
-          placeholder={q.placeholder} onChange={(ev) => setText(ev.target.value)} />
+          placeholder={p.samples[0]} onChange={(ev) => setText(ev.target.value)} />
         <button type="submit" className="cta">{q.askButton}</button>
       </form>
       <p className="hint">{q.noAiNote}</p>

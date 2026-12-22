@@ -24,6 +24,7 @@ from jyotish.compat import NAKSHATRAS, BirthPartner, MoonPartner, Partner, run_m
 from jyotish.panchang import PanchangError, panchang
 from jyotish.today import day_reading
 from jyotish import muhurtam as mu
+from jyotish.predictions import build as predictions
 from jyotish.timezone import TimeResolutionError, format_offset, resolve_offset
 
 AYANAMSA = "Lahiri (SIDM_LAHIRI)"
@@ -374,3 +375,56 @@ def good_days_together(req: MuhurtamTogetherRequest) -> dict:
         "people": [{"birth_star": c["janma"]["nakshatra"], "birth_rasi": c["janma"]["rasi"]} for c in charts],
         **found,
     }
+
+
+class PredictionRequest(ChartRequest):
+    """A chart request plus gender, which only the marriage area uses (it picks the traditional significator)."""
+
+    gender: Literal["male", "female", "other"] | None = None
+
+
+def _prediction_birth(req: PredictionRequest) -> dict:
+    _check_dates(req.date, req.today)
+    local, offset = _local_and_offset(req.date, req.time, req.zone, req.fold)
+    return {"date": req.date.isoformat(), "time": local.strftime("%H:%M:%S"), "tz_hours": offset.total_seconds() / 3600.0,
+            "lat": req.lat, "lon": req.lon, "today": req.today.isoformat(), "node": req.node}
+
+
+class PredictionQuestion(PredictionRequest):
+    """One area, and optionally one time to look at (a past event or a coming year)."""
+
+    when_from: dt.date | None = None
+    when_to: dt.date | None = None
+
+    def when(self) -> tuple[dt.date, dt.date] | None:
+        if self.when_from is None and self.when_to is None:
+            return None
+        start, end = self.when_from or self.when_to, self.when_to or self.when_from
+        if end < start or end < self.date:
+            raise _error(400, "before_birth", "That time is before the birth date.")
+        if (end - start).days > 366 * 6:
+            raise _error(400, "range_too_long", "Please ask about six years or less at a time.")
+        if end.year - self.date.year > 100 or end.year > 2100:
+            raise _error(400, "too_far", "That time is too far ahead.")
+        return max(start, self.date), end
+
+
+@app.post("/v1/predictions")
+def predictions_overview(req: PredictionRequest) -> dict:
+    """Every life area, worked out from the person's own chart (decision D31)."""
+    try:
+        return {"engine_version": ENGINE_VERSION, **predictions.overview(_prediction_birth(req), req.gender)}
+    except EngineRunError as exc:
+        raise _error(500, "engine_failed", str(exc)) from exc
+
+
+@app.post("/v1/predictions/{area}")
+def predictions_detail(area: Literal[predictions.AREA_IDS], req: PredictionQuestion) -> dict:  # type: ignore[valid-type]
+    """One life area in depth, with dated periods."""
+    try:
+        found = predictions.detail(area, _prediction_birth(req), req.gender, req.when())
+    except EngineRunError as exc:
+        raise _error(500, "engine_failed", str(exc)) from exc
+    if found is None:
+        raise _error(403, "adults_only", "This area is shown from age 18.")
+    return {"engine_version": ENGINE_VERSION, **found}

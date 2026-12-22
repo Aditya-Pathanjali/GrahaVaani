@@ -1,12 +1,13 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 
 import { EMPTY_TIME, PlaceSearch, TimeFields, localToday, timeTo24h, type PlaceHit } from '@/components/BirthFields';
 import type { ChartApiError, StoredChart, TimeCandidate } from '@/lib/chart-types';
 import { from24h } from '@/lib/account-client';
 import { useI18n } from '@/lib/i18n/client';
+import { PREDICTIONS } from '@/lib/i18n/ui-predictions';
 import { ROUTES } from '@/lib/routes';
 import { PrivacyLine } from '@/components/PrivacyNote';
 
@@ -14,15 +15,19 @@ export const STORAGE_KEY = 'grahavaani:chart';
 
 /** Birth details form: date, time to the second with explicit AM/PM, and a city search. */
 /** With `onSaved` the result is shown in place (the chart page); otherwise the form goes to `next`. */
-export function BirthForm({ next = 'chart', onSaved, initial, submitLabel }: {
+export function BirthForm({ next = 'chart', onSaved, initial, submitLabel, withPredictions = false }: {
   next?: 'chart' | 'today';
   onSaved?: (chart: StoredChart) => void;
   /** Details to start from (editing); time as 24-hour HH:MM:SS. */
   initial?: { name?: string; date: string; time: string; place: PlaceHit };
   submitLabel?: string;
+  /** Also offer "Generate predictions", which saves the same details and opens the predictions. */
+  withPredictions?: boolean;
 }) {
   const router = useRouter();
-  const { t, a } = useI18n();
+  const { t, a, locale } = useI18n();
+  /** Which button was pressed; kept while the person answers the "which of the two times" question. */
+  const toPredictions = useRef(false);
   const ids = useId();
 
   const [name, setName] = useState(initial?.name ?? '');
@@ -35,6 +40,7 @@ export function BirthForm({ next = 'chart', onSaved, initial, submitLabel }: {
 
   async function submit(e: FormEvent, fold?: 0 | 1) {
     e.preventDefault();
+    if (fold === undefined) toPredictions.current = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value === 'predictions';
     setError('');
     if (!date) return setError('Enter the date of birth.');
     const tm = timeTo24h(time);
@@ -59,7 +65,8 @@ export function BirthForm({ next = 'chart', onSaved, initial, submitLabel }: {
       const chart = body as StoredChart;
       const named: StoredChart = name.trim() ? { ...chart, birth: { ...chart.birth, name: name.trim().slice(0, 40) } } : chart;
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(named));
-      if (onSaved) onSaved(named);
+      if (toPredictions.current) router.push(ROUTES.predictions.path);
+      else if (onSaved) onSaved(named);
       else router.push(ROUTES[next].path);
     } catch {
       setError('Could not reach the server. Please try again.');
@@ -99,9 +106,14 @@ export function BirthForm({ next = 'chart', onSaved, initial, submitLabel }: {
 
       {error && !candidates && <p className="error" role="alert">{error}</p>}
 
-      <button type="submit" className="cta" disabled={busy}>
-        {busy ? t.common.computing : submitLabel ?? t.birth.showChart}
-      </button>
+      <div className="form-actions">
+        <button type="submit" className="cta" disabled={busy}>
+          {busy ? t.common.computing : submitLabel ?? t.birth.showChart}
+        </button>
+        {withPredictions && (
+          <button type="submit" className="secondary" name="open" value="predictions" disabled={busy}>{PREDICTIONS[locale].generate}</button>
+        )}
+      </div>
       <PrivacyLine />
     </form>
   );

@@ -15,6 +15,7 @@ import {
 } from '@/lib/glossary';
 import { postJson, useAccount } from '@/lib/account-client';
 import { useI18n } from '@/lib/i18n/client';
+import { PREDICTIONS } from '@/lib/i18n/ui-predictions';
 import { ROUTES } from '@/lib/routes';
 import { isStale, refreshGuest } from '@/lib/use-chart';
 import { DASA } from '@/lib/i18n/ui-dasa';
@@ -149,7 +150,7 @@ export function ChartView() {
         <div>
           <h1>{t.pages.chart.title}</h1>
           <p className="lead">{t.pages.birth.lead}</p>
-          <BirthForm onSaved={(chart) => { setGuest(chart); window.scrollTo(0, 0); }} />
+          <BirthForm withPredictions onSaved={(chart) => { setGuest(chart); window.scrollTo(0, 0); }} />
           <p className="hint">{a.profiles.saveNudge} <Link href="/signup">{a.nav.signUp}</Link> · <Link href="/login?next=/chart">{a.nav.signIn}</Link></p>
         </div>
         <SampleChart />
@@ -179,6 +180,10 @@ export function ChartView() {
         </p>
         {active ? <ProfileSwitcher label={a.profiles.chartOf} /> : <Link href={ROUTES.birth.path}>{t.chart.changeBirth}</Link>}
       </header>
+      <div className="save-nudge pred-cta">
+        <p>{PREDICTIONS[locale].cardText}</p>
+        <Link className="pill primary" href={ROUTES.predictions.path}>{PREDICTIONS[locale].generate}</Link>
+      </div>
       {!me && (
         <div className="save-nudge">
           <p>{a.profiles.saveNudge}</p>

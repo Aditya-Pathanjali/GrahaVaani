@@ -765,3 +765,103 @@ table, .time-chip, .timeline .ticks, .score-ring span, .pd-row, .good-day b, .wi
 .privacy-banner p { margin: 0; flex: 1; font-size: 0.92rem; }
 .privacy-banner .cta { flex: none; }
 @media (max-width: 560px) { .privacy-banner { flex-direction: column; align-items: stretch; bottom: 0.5rem; } }
+
+/* Predictions (D31) */
+/* Each cell is as tall as its card; .fitted (set once measured) packs the next card under the shortest column. */
+.pred-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr)); align-items: start; gap: 1rem; }
+.pred-grid.fitted { grid-auto-rows: 4px; row-gap: 0; }
+.pred-card { margin: 0; }
+.pred-card h2, .pred-detail > h2, .pred-hero > h2 { margin: 0 0 0.4rem; }
+.pred-card h2 .dasa-tone { font-family: var(--f-text); vertical-align: middle; }
+.pred-headline { font-weight: 600; margin: 0 0 0.6rem; }
+.pred-short { margin: 0 0 0.9rem; padding-left: 1.15rem; }
+.pred-short li + li { margin-top: 0.4rem; }
+.pred-now { background: var(--accent-soft); border-radius: var(--r-sm); padding: 0.55rem 0.75rem; margin: 0 0 0.8rem; }
+.pred-notice { margin: 1rem 0 0; }
+.pred-section { margin: 1.75rem 0 0.75rem; font-size: 1.4rem; }
+.pred-hero { padding: 1.25rem 1.4rem; }
+.pred-hero > .pred-time { margin-bottom: 1rem; }
+.pred-detail { margin-top: 1.25rem; }
+.pred-detail h2:focus { outline: none; }
+.pred-detail h3, .pred-hero h3, .pred-past h3 { font-size: 1.1rem; margin: 1.6rem 0 0.6rem; }
+.pred-page p, .pred-detail p { text-wrap: pretty; }
+.pred-level, .pred-focus-label { font-size: 0.85rem; color: var(--muted); }
+
+/* Running now: one card per dasa or slow planet, with a bar for the time already passed */
+.pred-running { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 0.9rem; }
+.pred-running > li { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); padding: 0.9rem 1rem; }
+.pred-running p { margin: 0 0 0.35rem; }
+.pred-running .pred-lord { font-size: 1.15rem; font-weight: 600; }
+.pred-running progress { appearance: none; display: block; width: 100%; height: 6px; border: 0; border-radius: 3px; background: var(--line); overflow: hidden; }
+.pred-running progress::-webkit-progress-bar { background: var(--line); }
+.pred-running progress::-webkit-progress-value { background: var(--accent); }
+.pred-running progress::-moz-progress-bar { background: var(--accent); }
+.pred-running .pred-span { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.85rem; color: var(--muted); margin: 0.25rem 0 0.7rem; }
+.pred-running .pred-focus-label { margin: 0; }
+.hint + .pred-time { margin-top: 0.8rem; }
+.pred-time + .pred-running { margin-top: 1.1rem; }
+.pred-focus { list-style: disc; margin: 0 0 0.5rem; padding-left: 1.1rem; }
+.pred-focus li::first-letter { text-transform: uppercase; }
+
+/* Dated periods: the dates on the left, a line with a dot, the text on the right */
+.pred-time { list-style: none; padding: 0; margin: 0; }
+.pred-time > li { --dot: var(--warn-ink); display: grid; grid-template-columns: 11rem minmax(0, 1fr); column-gap: 1.1rem; }
+.pred-time > li.favourable { --dot: var(--good); }
+.pred-time > li.effort { --dot: var(--bad); }
+.pred-time > li > div { position: relative; border-left: 2px solid var(--line-strong); padding: 0 0 1.4rem 1.25rem; }
+.pred-time > li:last-child > div { padding-bottom: 0.2rem; }
+.pred-time > li > div::before { content: ''; position: absolute; left: -7px; top: 0.4em; width: 12px; height: 12px; border-radius: 50%; background: var(--dot); }
+.pred-time p { margin: 0 0 0.25rem; }
+.pred-time > li > div > p { max-width: 95ch; }
+.pred-time .pred-title { font-weight: 600; }
+.pred-when { text-align: right; }
+.pred-when span { display: block; font-size: 0.85rem; color: var(--muted); }
+@media (max-width: 640px) {
+  .pred-time > li { grid-template-columns: minmax(0, 1fr); border-left: 2px solid var(--line-strong); padding: 0 0 1.25rem 1.1rem; margin-left: 6px; position: relative; }
+  .pred-time > li::before { content: ''; position: absolute; left: -7px; top: 0.4em; width: 12px; height: 12px; border-radius: 50%; background: var(--dot); }
+  .pred-time > li > div { border: 0; padding: 0; position: static; }
+  .pred-time > li > div::before { content: none; }
+  .pred-when { text-align: left; }
+  .pred-when span { display: inline; margin-left: 0.5rem; }
+}
+
+/* Past events: a closed bar at the top that opens in place */
+.pred-past { padding: 0; margin: 1.25rem 0 0; }
+.pred-past > summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.75rem; padding: 0.8rem 2.75rem 0.8rem 1.25rem; background: var(--chevron) no-repeat right 1.1rem center / 0.9rem; border-radius: var(--r-md); }
+.pred-past > summary::-webkit-details-marker { display: none; }
+.pred-past > summary:hover { background-color: var(--accent-soft); }
+.pred-past > summary span { color: var(--muted); font-size: 0.92rem; }
+.pred-past > :not(summary) { margin-inline: 1.25rem; }
+.pred-past > :last-child { margin-bottom: 1.1rem; }
+.pred-past-pick { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin-block: 0.5rem 1.1rem; }
+.pred-past-pick label { display: grid; gap: 0.25rem; font-size: 0.92rem; }
+.pred-past-pick select { font: inherit; padding: 0.45rem 2.2rem 0.45rem 0.6rem; border: 1px solid var(--field-line); border-radius: var(--r-sm); background-color: var(--surface); max-width: 100%; }
+.pred-detail .pred-past { margin: 0.9rem 0 1.1rem; background: var(--surface); }
+
+/* What the chart says: as many columns as fit */
+.pred-list { list-style: none; padding: 0; margin: 0; columns: 25rem; column-gap: 2.5rem; }
+.pred-list li { break-inside: avoid; padding: 0.7rem 0; border-top: 1px solid var(--line); }
+.pred-list li p { margin: 0 0 0.2rem; }
+.pred-list li > p > .dasa-tone:first-child { margin: 0 0.35rem 0 0; }
+.pred-cols { columns: 25rem; column-gap: 2.5rem; }
+.pred-cols li { break-inside: avoid; }
+.pred-why { font-size: 0.88rem; color: var(--muted); }
+.pred-why summary { cursor: pointer; width: fit-content; padding: 0.15rem 0; }
+.pred-why p { margin: 0.2rem 0 0; }
+.pred-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 0.75rem 1.5rem; margin: 1rem 0 0; }
+.pred-facts dt { font-size: 0.85rem; color: var(--muted); }
+.pred-facts dd { margin: 0; font-weight: 600; }
+.pred-meters { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 0.9rem 1.5rem; }
+.pred-meters li { display: grid; gap: 0.15rem; }
+.pred-meters meter { width: 100%; height: 0.7rem; }
+.pred-gender { display: grid; gap: 0.35rem; max-width: 30rem; margin: 0.5rem 0 1rem; font-size: 0.92rem; }
+.pred-gender select { font: inherit; padding: 0.4rem 0.5rem; border: 1px solid var(--field-line); border-radius: var(--r-sm); background-color: var(--surface); max-width: 12rem; }
+
+/* Birth form buttons and prediction answers in Ask (D32) */
+.form-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: stretch; margin-top: 1rem; }
+.form-actions .cta, .form-actions .secondary { margin: 0; padding: 0.6rem 1rem; font-weight: 600; }
+.ask-pred .pred-list { margin-top: 0.5rem; padding: 0; columns: auto; }
+.ask-pred .pred-time { margin: 0.9rem 0; padding: 0; }
+.pred-list .dasa-tone, .pred-time .dasa-tone { white-space: nowrap; }
+.ask-pred .pred-facts { margin: 0.6rem 0; }
+.ask-pred > .hint { margin: 0.75rem 0 0.5rem; }

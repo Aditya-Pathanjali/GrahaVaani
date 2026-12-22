@@ -7,6 +7,7 @@ export const ROUTES = {
   birth: { path: '/birth', title: 'Birth Details', phase: 6, nav: true },
   chart: { path: '/chart', title: 'Your Birth Chart', phase: 6, nav: true },
   dasas: { path: '/dasas', title: 'Dasas', phase: 6, nav: true },
+  predictions: { path: '/predictions', title: 'Your Predictions', phase: 6, nav: false },
   goodDays: { path: '/good-days', title: 'Your Good Days', phase: 6, nav: true },
   goodTogether: { path: '/good-days/together', title: 'Good Days Together', phase: 6, nav: false },
   ask: { path: '/ask', title: 'Ask GrahaVaani', phase: 6, nav: true },

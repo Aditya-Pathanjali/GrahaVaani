@@ -5,6 +5,7 @@ import type { MatchResponse } from './match-types';
 import { optionalEnv } from './env';
 import type { PanchangResponse } from './panchang-types';
 import type { MuhurtamResponse, TogetherResponse } from './muhurtam-types';
+import type { AreaId } from './predictions-types';
 import type { TodayResponse } from './today-types';
 
 /**
@@ -47,6 +48,13 @@ export type EngineResult<T> =
 /** POST /v1/chart. Never logs the request: it is birth data (requirements §10.8). */
 export function engineChart(req: ChartRequest): Promise<EngineResult<ChartResponse>> {
   return enginePost<ChartResponse>('/v1/chart', req, 30_000);
+}
+
+/** POST /v1/predictions or /v1/predictions/{area} (decision D31). Never logged: it is birth data. */
+export function enginePredictions(
+  req: ChartRequest & { gender?: 'male' | 'female' | 'other'; when_from?: string; when_to?: string }, area: AreaId | null,
+): Promise<EngineResult<unknown>> {
+  return enginePost<unknown>(area ? `/v1/predictions/${area}` : '/v1/predictions', req, 60_000);
 }
 
 type BirthIn = { date: string; time: string; zone: string; lat: number; lon: number; fold?: 0 | 1 };

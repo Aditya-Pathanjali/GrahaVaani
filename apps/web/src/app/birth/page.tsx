@@ -16,7 +16,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
       <div>
         <h1>{t.pages.birth.title}</h1>
         <p className="lead">{t.pages.birth.lead}</p>
-        <BirthForm next={next} />
+        <BirthForm next={next} withPredictions={next === 'chart'} />
       </div>
       <SampleChart />
     </section>

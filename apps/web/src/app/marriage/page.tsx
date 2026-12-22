@@ -1,10 +1,6 @@
-import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 
-import { PhasePlaceholder } from '@/components/PhasePlaceholder';
-import { ROUTES } from '@/lib/routes';
-
-export const metadata: Metadata = { title: ROUTES.marriage.title };
-
+/** Marriage predictions live on the predictions page (decision D31). */
 export default function Page() {
-  return <PhasePlaceholder route="marriage" />;
+  redirect('/predictions?area=marriage');
 }
