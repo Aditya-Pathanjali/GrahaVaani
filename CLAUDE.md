@@ -1,4 +1,4 @@
-# GrahaVaani: working rules for agents
+# Astromihira: working rules for agents
 
 Read `docs/requirements.md` and `docs/decisions.md` before changing anything. `decisions.md` wins where they differ.
 

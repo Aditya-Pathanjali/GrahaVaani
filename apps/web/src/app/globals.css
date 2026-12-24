@@ -46,6 +46,8 @@
 body { margin: 0; font-family: var(--f-text); }
 h1, h2, .result-title, .verdict-title { font-family: var(--f-head); font-weight: 400; font-synthesis: none; }
 h1 { font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1.15; margin: 1.75rem 0 0.5rem; }
+/* The site's name is one long word in Tamil: smaller headings on phones so it stays on the screen. */
+@media (max-width: 600px) { :where(html[lang='ta']) h1 { font-size: clamp(1.25rem, 6.4vw, 2rem); } }
 .lead { max-width: 68ch; }
 a { color: var(--accent-dark); }
 .wrap { width: 100%; max-width: calc(var(--page) + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); }
@@ -375,7 +377,7 @@ details.official ul { margin: 0.5rem 0 0; padding-left: 1.1rem; display: grid; g
 .guest-birth p { margin: 0; }
 .guest-actions { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
 
-/* ---------- Ask GrahaVaani (D21) ---------- */
+/* ---------- Ask Astromihira (D21) ---------- */
 .ask-setup { display: grid; gap: 0.75rem; margin-bottom: 1rem; }
 .ask-thread { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 1rem; }
 .ask-entry { display: grid; gap: 0.4rem; }
@@ -452,7 +454,7 @@ body::after { background: radial-gradient(34% 38% at 28% 28%, rgb(240 182 166 / 
 .logo-ahead { stroke: var(--accent-line); }
 .logo-done { stroke: var(--accent); }
 .logo-ground { stroke: var(--fg); stroke-width: 2; stroke-linecap: round; }
-.logo-vaani { color: var(--accent); }
+.logo-mihira { color: var(--accent); }
 /* Menu: text starts in line with the logo and the page content; the current page is underlined. */
 header.site .main-nav { gap: 0 clamp(1.5rem, 3vw, 2.75rem); font-size: 1.05rem; }
 .main-nav a { padding: 0.5rem 0 0.8rem; border-bottom: 3px solid transparent; color: var(--fg); text-decoration: none; white-space: nowrap; }

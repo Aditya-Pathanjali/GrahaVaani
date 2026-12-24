@@ -128,9 +128,9 @@ def page(p: dict, te_city: str, en_city: str, lat: float, lon: float, both) -> s
     rows.append(row("lagna", f'<span class="small">{lag} <span class="en">(start times)</span></span>'))
     return (
         f'<section class="page">{head}<table><thead><tr><th>అంశం <span class="en">Item</span></th>'
-        f'<th>GrahaVaani</th><th class="check">ప్రచురిత పంచాంగం <span class="en">Published value</span></th></tr></thead>'
+        f'<th>Astromihira</th><th class="check">ప్రచురిత పంచాంగం <span class="en">Published value</span></th></tr></thead>'
         f'<tbody>{"".join(rows)}</tbody></table>'
-        f'<p class="foot">GrahaVaani · Swiss Ephemeris · Lahiri ayanamsa · sunrise = upper limb of the Sun at the horizon, with refraction</p></section>'
+        f'<p class="foot">Astromihira · Swiss Ephemeris · Lahiri ayanamsa · sunrise = upper limb of the Sun at the horizon, with refraction</p></section>'
     )
 
 
@@ -138,12 +138,12 @@ def cover(start: dt.date, days: int) -> str:
     end = start + dt.timedelta(days=days - 1)
     cities = ", ".join(c[1].split(",")[0] for c in CITIES)
     return f"""<section class="page cover">
-<h1>GrahaVaani పంచాంగం — పరిశీలన ప్రతి<br><span class="en">GrahaVaani Panchangam — validation copy</span></h1>
+<h1>Astromihira పంచాంగం — పరిశీలన ప్రతి<br><span class="en">Astromihira Panchangam — validation copy</span></h1>
 <p><b>{start:%d %b %Y} – {end:%d %b %Y}</b> · {cities} · IST</p>
 <h3>ఇది ఏమిటి <span class="en">What this is</span></h3>
-<p>GrahaVaani వెబ్‌సైట్ లెక్కించిన పంచాంగం. ఇది ఏ ప్రచురిత పంచాంగం నుండి తీసుకున్నది కాదు.
+<p>Astromihira వెబ్‌సైట్ లెక్కించిన పంచాంగం. ఇది ఏ ప్రచురిత పంచాంగం నుండి తీసుకున్నది కాదు.
 దయచేసి మీరు నమ్మే పంచాంగంతో (TTD, ఇంటి పంచాంగం మొదలైనవి) పోల్చి, ఖాళీ నిలువు వరుసలో వారి విలువ రాయండి.</p>
-<p class="en">The panchangam computed by the GrahaVaani website, not copied from any published almanac.
+<p class="en">The panchangam computed by the Astromihira website, not copied from any published almanac.
 Please compare it with a panchangam you trust (TTD, your family almanac, Rashtriya Panchang) and write their value in the empty column where it differs.</p>
 <h3>ఎలా లెక్కించాం <span class="en">How it is calculated</span></h3>
 <ul class="en">
@@ -161,7 +161,7 @@ Please tell us about any difference bigger than about 5 minutes, or any differen
 </section>"""
 
 
-DOC = """<!DOCTYPE html><html lang="te"><head><meta charset="utf-8"><title>GrahaVaani Panchangam — validation copy</title>
+DOC = """<!DOCTYPE html><html lang="te"><head><meta charset="utf-8"><title>Astromihira Panchangam — validation copy</title>
 <style>
 @page { size: A4; margin: 10mm; }
 body { font-family: "Nirmala UI", "Gautami", "Segoe UI", sans-serif; color: #2a1d14; font-size: 9.2pt; margin: 0; }

@@ -206,7 +206,7 @@ function Day({ p, placeLabel, now, dim, style }: { p: Panchang; placeLabel: stri
         <p className="source-line">
           <b>{t.panch.source}:</b>{' '}
           <span lang="en">
-            calculated by GrahaVaani for {placeLabel} with the Swiss Ephemeris and Lahiri ayanamsa (the Government of
+            calculated by Astromihira for {placeLabel} with the Swiss Ephemeris and Lahiri ayanamsa (the Government of
             India standard, also used by the Rashtriya Panchang). {t.panch.styles[style]}.
           </span>
         </p>
@@ -290,7 +290,7 @@ function Day({ p, placeLabel, now, dim, style }: { p: Panchang; placeLabel: stri
       <details className="official">
         <summary>{t.panch.compare}</summary>
         <p lang="en" className="small muted">
-          GrahaVaani does not copy from these; they are linked so you can check our numbers. A printed panchangam is
+          Astromihira does not copy from these; they are linked so you can check our numbers. A printed panchangam is
           made for one place, so its times can differ from your city by several minutes.
         </p>
         <ul lang="en">

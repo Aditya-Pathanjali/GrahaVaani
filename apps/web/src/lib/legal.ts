@@ -10,7 +10,7 @@ export type LegalSection = { id: string; title: string; body: (string | string[]
 
 export const PRIVACY: LegalSection[] = [
   { id: 'who', title: 'Who this covers', body: [
-    'This policy explains what GrahaVaani ("we") does with personal information when you use this website. If anything here is unclear, write to us through the Contact page.',
+    'This policy explains what Astromihira ("we") does with personal information when you use this website. If anything here is unclear, write to us through the Contact page.',
   ] },
   { id: 'without-account', title: 'Using the site without an account', body: [
     'You can read the panchangam and get every reading without signing up. When you enter birth details, they are sent to our server to work out the reading and are not saved there. They stay in your browser tab and are gone when you close it.',
@@ -73,10 +73,10 @@ export const PRIVACY: LegalSection[] = [
 
 export const TERMS: LegalSection[] = [
   { id: 'agree', title: 'Agreeing to these terms', body: [
-    'By using GrahaVaani you accept these terms. If you do not agree with them, please do not use the site.',
+    'By using Astromihira you accept these terms. If you do not agree with them, please do not use the site.',
   ] },
-  { id: 'what', title: 'What GrahaVaani is', body: [
-    'GrahaVaani shows a daily panchangam and Jyotisham readings worked out by the Andhra Parashari method. It is offered for guidance and cultural interest.',
+  { id: 'what', title: 'What Astromihira is', body: [
+    'Astromihira shows a daily panchangam and Jyotisham readings worked out by the Andhra Parashari method. It is offered for guidance and cultural interest.',
     'Readings describe what a chart indicates. They are not facts about the future, and they are not medical, legal, financial or mental-health advice. For important decisions, speak to a qualified professional. For muhurtams and rituals, confirm with your purohit.',
   ] },
   { id: 'accuracy', title: 'Accuracy', body: [
@@ -103,7 +103,7 @@ export const TERMS: LegalSection[] = [
     'We may limit or close access that breaks these terms.',
   ] },
   { id: 'price', title: 'Price and availability', body: [
-    'GrahaVaani is free to use at present. We may change, pause or stop any part of it, and it may sometimes be unavailable.',
+    'Astromihira is free to use at present. We may change, pause or stop any part of it, and it may sometimes be unavailable.',
   ] },
   { id: 'content', title: 'Content and credits', body: [
     'The birth details you enter remain yours. You may save, print and share your own readings. Place data comes from GeoNames under the CC BY 4.0 licence. Links to other websites are for convenience; we do not control those sites.',

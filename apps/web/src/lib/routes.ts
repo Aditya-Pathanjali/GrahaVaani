@@ -10,7 +10,7 @@ export const ROUTES = {
   predictions: { path: '/predictions', title: 'Your Predictions', phase: 6, nav: false },
   goodDays: { path: '/good-days', title: 'Your Good Days', phase: 6, nav: true },
   goodTogether: { path: '/good-days/together', title: 'Good Days Together', phase: 6, nav: false },
-  ask: { path: '/ask', title: 'Ask GrahaVaani', phase: 6, nav: true },
+  ask: { path: '/ask', title: 'Ask Astromihira', phase: 6, nav: true },
   career: { path: '/career', title: 'Udyogam', phase: 6, nav: false },
   marriage: { path: '/marriage', title: 'Vivaham', phase: 6, nav: false },
   love: { path: '/love', title: 'Prema', phase: 6, nav: false },

@@ -1,4 +1,4 @@
-# GrahaVaani · గ్రహవాణి
+# Astromihira · ఆస్ట్రోమిహిర
 
 Andhra / Telugu Parashari Vedic astrology website. It computes a Lahiri chart from birth date, time and place, and gives evidence-backed, time-windowed predictions with confidence percentages. The astrology comes from the `andhra-jyotisham` skill engines. An AI only narrates what the engine computed.
 

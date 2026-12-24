@@ -56,7 +56,7 @@ export function PredictionAnswer({ ask, d, who, forWhom }: { ask: PredictionQues
     <div className="ask-answer ask-pred" lang="en">
       {who !== undefined && <p className="ask-who" lang={locale}>{forWhom}</p>}
       {ask.exact && <p>A chart cannot give an exact name, number, count or place. This is what it does show.</p>}
-      {topic.id === 'partnerlooks' && <p>GrahaVaani does not predict looks. This is what your chart says about your partner’s nature.</p>}
+      {topic.id === 'partnerlooks' && <p>Astromihira does not predict looks. This is what your chart says about your partner’s nature.</p>}
       {d.asked ? (
         <>
           <TimeAnswer a={d.asked} ask={{ ...ask, topic }} />

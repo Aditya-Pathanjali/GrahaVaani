@@ -28,7 +28,7 @@ export async function GET() {
   return new NextResponse(JSON.stringify(data, null, 2), {
     headers: {
       'content-type': 'application/json; charset=utf-8',
-      'content-disposition': 'attachment; filename="grahavaani-my-data.json"',
+      'content-disposition': 'attachment; filename="astromihira-my-data.json"',
       'cache-control': 'no-store',
     },
   });

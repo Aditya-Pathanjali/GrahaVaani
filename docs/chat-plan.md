@@ -1,4 +1,4 @@
-# Plan: "Ask GrahaVaani" chat
+# Plan: "Ask Astromihira" chat
 
 Status: **C1 built** (2026-12-17, decision D21). C2–C4 wait for the owner's decisions in §6 (house-facing rule: decided, common rasi rule).
 

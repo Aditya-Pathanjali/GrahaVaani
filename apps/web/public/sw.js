@@ -1,4 +1,4 @@
-// GrahaVaani service worker: only shows the Today page alerts and opens the site when one is tapped.
+// Astromihira service worker: only shows the Today page alerts and opens the site when one is tapped.
 // It caches nothing and does no background work.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));

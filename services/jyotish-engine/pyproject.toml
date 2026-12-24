@@ -1,7 +1,7 @@
 [project]
 name = "grahavaani-jyotish-engine"
 version = "0.0.0"
-description = "Private Andhra Parashari jyotish engine service for GrahaVaani (built from the andhra-jyotisham skill engines)."
+description = "Private Andhra Parashari jyotish engine service for Astromihira (built from the andhra-jyotisham skill engines)."
 readme = "README.md"
 requires-python = "==3.11.*"
 # AGPL-3.0 applies through pyswisseph unless a Swiss Ephemeris Professional License is bought (gate G1).

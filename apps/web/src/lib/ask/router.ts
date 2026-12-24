@@ -6,7 +6,7 @@
 import { findTopic, hasWord, isLatin, narrow, readTime, wantsExact, type Asked, type Topic } from './predict';
 import type { ToolId } from './tools';
 
-/** Topics GrahaVaani never predicts (requirements §8). Matched before any tool. */
+/** Topics Astromihira never predicts (requirements §8). Matched before any tool. */
 const NEVER = [
   'death', 'die ', 'died', 'dies', 'dead', 'passed away', 'dying', 'longevity', 'lifespan', 'ayurdaya', 'divorce', 'accident', 'disease', 'cancer',
   'మరణ', 'చావు', 'చనిపో', 'ఆయుష్', 'విడాకు', 'ప్రమాద', 'రోగ',

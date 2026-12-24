@@ -1,5 +1,5 @@
 /**
- * Text of the "Ask GrahaVaani" page (decision D21) in the five site languages.
+ * Text of the "Ask Astromihira" page (decision D21) in the five site languages.
  * Names (stars, rasis, tithis…) come in already translated; these are the sentences around them.
  * Written from standard usage; a native reader should check each language.
  */
@@ -50,7 +50,7 @@ type AskDict = {
 };
 
 const en: AskDict = {
-  title: 'Ask GrahaVaani',
+  title: 'Ask Astromihira',
   lead: 'Ask about your predictions, a past event, your star, your day or the panchangam. Every answer shows how it was worked out.',
   cityLabel: 'Your city (for today’s timings)',
   placeholder: 'Type a question, e.g. Which facing house suits me?',
@@ -74,10 +74,10 @@ const en: AskDict = {
   thinking: 'Working it out…',
   needBirth: 'This question needs birth details. Enter them once and the answer appears here.',
   unknown: 'I can’t answer that yet. These are the questions I can answer now:',
-  never: 'GrahaVaani does not predict death, lifespan, illness, accidents or divorce. Please ask about something else.',
+  never: 'Astromihira does not predict death, lifespan, illness, accidents or divorce. Please ask about something else.',
   failed: 'Sorry, the answer could not be worked out just now. Please try again in a moment.',
-  offline: 'Could not reach GrahaVaani. Check your connection and try again.',
-  noAiNote: 'Answers come straight from the GrahaVaani engine, with fixed wording. No AI is used on this page.',
+  offline: 'Could not reach Astromihira. Check your connection and try again.',
+  noAiNote: 'Answers come straight from the Astromihira engine, with fixed wording. No AI is used on this page.',
   dir: { East: 'East', South: 'South', West: 'West', North: 'North' },
   verdict: { good: 'a good day', mixed: 'a mixed day', careful: 'a day to go carefully' },
   quality: { good: 'good', bad: 'not good', neutral: 'mixed', weak: 'weak' },
@@ -119,7 +119,7 @@ const en: AskDict = {
 };
 
 const te: AskDict = {
-  title: 'గ్రహవాణిని అడగండి',
+  title: 'ఆస్ట్రోమిహిరను అడగండి',
   lead: 'మీ ఫలితాలు, గతంలో జరిగిన సంఘటన, మీ నక్షత్రం, మీ రోజు లేదా పంచాంగం గురించి అడగండి. ప్రతి సమాధానం ఎలా వచ్చిందో చూపిస్తాం.',
   cityLabel: 'మీ ఊరు (ఈ రోజు సమయాల కోసం)',
   placeholder: 'ప్రశ్న రాయండి, ఉదా: నా ఇంటికి ఏ ముఖం మంచిది?',
@@ -143,10 +143,10 @@ const te: AskDict = {
   thinking: 'లెక్కిస్తున్నాం…',
   needBirth: 'ఈ ప్రశ్నకు జన్మ వివరాలు కావాలి. ఒకసారి నింపండి, సమాధానం ఇక్కడే వస్తుంది.',
   unknown: 'దీనికి ఇంకా సమాధానం ఇవ్వలేను. ప్రస్తుతం ఇవి అడగవచ్చు:',
-  never: 'గ్రహవాణి మరణం, ఆయుష్షు, రోగం, ప్రమాదం, విడాకుల గురించి చెప్పదు. దయచేసి వేరే విషయం అడగండి.',
+  never: 'ఆస్ట్రోమిహిర మరణం, ఆయుష్షు, రోగం, ప్రమాదం, విడాకుల గురించి చెప్పదు. దయచేసి వేరే విషయం అడగండి.',
   failed: 'క్షమించండి, ఇప్పుడు సమాధానం లెక్కించలేకపోయాం. కాసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి.',
-  offline: 'గ్రహవాణిని చేరుకోలేకపోయాం. మీ ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.',
-  noAiNote: 'సమాధానాలు నేరుగా గ్రహవాణి లెక్కల నుండి, స్థిరమైన మాటలతో వస్తాయి. ఈ పేజీలో AI వాడలేదు.',
+  offline: 'ఆస్ట్రోమిహిరను చేరుకోలేకపోయాం. మీ ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.',
+  noAiNote: 'సమాధానాలు నేరుగా ఆస్ట్రోమిహిర లెక్కల నుండి, స్థిరమైన మాటలతో వస్తాయి. ఈ పేజీలో AI వాడలేదు.',
   dir: { East: 'తూర్పు', South: 'దక్షిణ', West: 'పడమర', North: 'ఉత్తర' },
   verdict: { good: 'మంచి రోజు', mixed: 'మిశ్రమ రోజు', careful: 'జాగ్రత్తగా ఉండాల్సిన రోజు' },
   quality: { good: 'శుభం', bad: 'అశుభం', neutral: 'మిశ్రమం', weak: 'బలహీనం' },
@@ -188,7 +188,7 @@ const te: AskDict = {
 };
 
 const hi: AskDict = {
-  title: 'ग्रहवाणी से पूछें',
+  title: 'एस्ट्रोमिहिर से पूछें',
   lead: 'अपने फलादेश, किसी बीती घटना, अपने नक्षत्र, अपने दिन या पंचांग के बारे में पूछें। हर उत्तर कैसे निकला, यह भी दिखता है।',
   cityLabel: 'आपका शहर (आज के समय के लिए)',
   placeholder: 'प्रश्न लिखें, जैसे: मेरे घर का मुख किस दिशा में शुभ है?',
@@ -212,10 +212,10 @@ const hi: AskDict = {
   thinking: 'गणना हो रही है…',
   needBirth: 'इस प्रश्न के लिए जन्म विवरण चाहिए। एक बार भरें, उत्तर यहीं दिखेगा।',
   unknown: 'इसका उत्तर अभी नहीं दे सकता। अभी ये प्रश्न पूछे जा सकते हैं:',
-  never: 'ग्रहवाणी मृत्यु, आयु, बीमारी, दुर्घटना या तलाक की भविष्यवाणी नहीं करता। कृपया कुछ और पूछें।',
+  never: 'एस्ट्रोमिहिर मृत्यु, आयु, बीमारी, दुर्घटना या तलाक की भविष्यवाणी नहीं करता। कृपया कुछ और पूछें।',
   failed: 'क्षमा करें, अभी उत्तर नहीं निकल सका। थोड़ी देर बाद फिर कोशिश करें।',
-  offline: 'ग्रहवाणी तक नहीं पहुँच सके। अपना कनेक्शन देखकर फिर कोशिश करें।',
-  noAiNote: 'उत्तर सीधे ग्रहवाणी की गणना से, तय शब्दों में आते हैं। इस पेज पर AI का उपयोग नहीं होता।',
+  offline: 'एस्ट्रोमिहिर तक नहीं पहुँच सके। अपना कनेक्शन देखकर फिर कोशिश करें।',
+  noAiNote: 'उत्तर सीधे एस्ट्रोमिहिर की गणना से, तय शब्दों में आते हैं। इस पेज पर AI का उपयोग नहीं होता।',
   dir: { East: 'पूर्व', South: 'दक्षिण', West: 'पश्चिम', North: 'उत्तर' },
   verdict: { good: 'अच्छा दिन', mixed: 'मिला-जुला दिन', careful: 'सावधानी का दिन' },
   quality: { good: 'शुभ', bad: 'अशुभ', neutral: 'मिला-जुला', weak: 'कमज़ोर' },
@@ -257,7 +257,7 @@ const hi: AskDict = {
 };
 
 const kn: AskDict = {
-  title: 'ಗ್ರಹವಾಣಿಯನ್ನು ಕೇಳಿ',
+  title: 'ಆಸ್ಟ್ರೋಮಿಹಿರವನ್ನು ಕೇಳಿ',
   lead: 'ನಿಮ್ಮ ಫಲಗಳು, ಹಿಂದಿನ ಘಟನೆ, ನಿಮ್ಮ ನಕ್ಷತ್ರ, ನಿಮ್ಮ ದಿನ ಅಥವಾ ಪಂಚಾಂಗದ ಬಗ್ಗೆ ಕೇಳಿ. ಪ್ರತಿ ಉತ್ತರ ಹೇಗೆ ಬಂತು ಎಂದು ತೋರಿಸುತ್ತೇವೆ.',
   cityLabel: 'ನಿಮ್ಮ ಊರು (ಇಂದಿನ ಸಮಯಗಳಿಗಾಗಿ)',
   placeholder: 'ಪ್ರಶ್ನೆ ಬರೆಯಿರಿ, ಉದಾ: ನನ್ನ ಮನೆಗೆ ಯಾವ ಮುಖ ಒಳ್ಳೆಯದು?',
@@ -281,10 +281,10 @@ const kn: AskDict = {
   thinking: 'ಲೆಕ್ಕ ಹಾಕುತ್ತಿದ್ದೇವೆ…',
   needBirth: 'ಈ ಪ್ರಶ್ನೆಗೆ ಜನ್ಮ ವಿವರಗಳು ಬೇಕು. ಒಮ್ಮೆ ತುಂಬಿ, ಉತ್ತರ ಇಲ್ಲೇ ಬರುತ್ತದೆ.',
   unknown: 'ಇದಕ್ಕೆ ಇನ್ನೂ ಉತ್ತರ ನೀಡಲಾಗದು. ಈಗ ಈ ಪ್ರಶ್ನೆಗಳನ್ನು ಕೇಳಬಹುದು:',
-  never: 'ಗ್ರಹವಾಣಿ ಸಾವು, ಆಯುಷ್ಯ, ರೋಗ, ಅಪಘಾತ ಅಥವಾ ವಿಚ್ಛೇದನದ ಬಗ್ಗೆ ಹೇಳುವುದಿಲ್ಲ. ದಯವಿಟ್ಟು ಬೇರೆ ವಿಷಯ ಕೇಳಿ.',
+  never: 'ಆಸ್ಟ್ರೋಮಿಹಿರ ಸಾವು, ಆಯುಷ್ಯ, ರೋಗ, ಅಪಘಾತ ಅಥವಾ ವಿಚ್ಛೇದನದ ಬಗ್ಗೆ ಹೇಳುವುದಿಲ್ಲ. ದಯವಿಟ್ಟು ಬೇರೆ ವಿಷಯ ಕೇಳಿ.',
   failed: 'ಕ್ಷಮಿಸಿ, ಈಗ ಉತ್ತರ ಲೆಕ್ಕಿಸಲಾಗಲಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
-  offline: 'ಗ್ರಹವಾಣಿಯನ್ನು ತಲುಪಲಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಸಂಪರ್ಕ ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
-  noAiNote: 'ಉತ್ತರಗಳು ನೇರವಾಗಿ ಗ್ರಹವಾಣಿ ಲೆಕ್ಕಾಚಾರದಿಂದ, ನಿಗದಿತ ಪದಗಳಲ್ಲಿ ಬರುತ್ತವೆ. ಈ ಪುಟದಲ್ಲಿ AI ಬಳಸಿಲ್ಲ.',
+  offline: 'ಆಸ್ಟ್ರೋಮಿಹಿರವನ್ನು ತಲುಪಲಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಸಂಪರ್ಕ ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+  noAiNote: 'ಉತ್ತರಗಳು ನೇರವಾಗಿ ಆಸ್ಟ್ರೋಮಿಹಿರ ಲೆಕ್ಕಾಚಾರದಿಂದ, ನಿಗದಿತ ಪದಗಳಲ್ಲಿ ಬರುತ್ತವೆ. ಈ ಪುಟದಲ್ಲಿ AI ಬಳಸಿಲ್ಲ.',
   dir: { East: 'ಪೂರ್ವ', South: 'ದಕ್ಷಿಣ', West: 'ಪಶ್ಚಿಮ', North: 'ಉತ್ತರ' },
   verdict: { good: 'ಒಳ್ಳೆಯ ದಿನ', mixed: 'ಮಿಶ್ರ ದಿನ', careful: 'ಎಚ್ಚರಿಕೆಯ ದಿನ' },
   quality: { good: 'ಶುಭ', bad: 'ಅಶುಭ', neutral: 'ಮಿಶ್ರ', weak: 'ದುರ್ಬಲ' },
@@ -326,7 +326,7 @@ const kn: AskDict = {
 };
 
 const ta: AskDict = {
-  title: 'கிரகவாணியிடம் கேளுங்கள்',
+  title: 'ஆஸ்ட்ரோமிஹிராவிடம் கேளுங்கள்',
   lead: 'உங்கள் பலன்கள், கடந்த நிகழ்வு, உங்கள் நட்சத்திரம், உங்கள் நாள் அல்லது பஞ்சாங்கம் பற்றிக் கேளுங்கள். ஒவ்வொரு பதிலும் எப்படி வந்தது என்று காட்டுவோம்.',
   cityLabel: 'உங்கள் ஊர் (இன்றைய நேரங்களுக்கு)',
   placeholder: 'கேள்வி எழுதுங்கள், எ.கா: என் வீட்டுக்கு எந்தத் திசை நல்லது?',
@@ -350,10 +350,10 @@ const ta: AskDict = {
   thinking: 'கணக்கிடுகிறோம்…',
   needBirth: 'இந்தக் கேள்விக்கு பிறப்பு விவரங்கள் தேவை. ஒருமுறை நிரப்புங்கள், பதில் இங்கேயே வரும்.',
   unknown: 'இதற்கு இன்னும் பதில் தர இயலாது. இப்போது இவற்றைக் கேட்கலாம்:',
-  never: 'கிரகவாணி மரணம், ஆயுள், நோய், விபத்து அல்லது விவாகரத்து பற்றிக் கணிப்பதில்லை. வேறு ஏதாவது கேளுங்கள்.',
+  never: 'ஆஸ்ட்ரோமிஹிரா மரணம், ஆயுள், நோய், விபத்து அல்லது விவாகரத்து பற்றிக் கணிப்பதில்லை. வேறு ஏதாவது கேளுங்கள்.',
   failed: 'மன்னிக்கவும், இப்போது பதிலைக் கணக்கிட முடியவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயலவும்.',
-  offline: 'கிரகவாணியை அடைய முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.',
-  noAiNote: 'பதில்கள் நேரடியாக கிரகவாணி கணக்கீட்டிலிருந்து, நிலையான சொற்களில் வருகின்றன. இந்தப் பக்கத்தில் AI பயன்படுத்தப்படவில்லை.',
+  offline: 'ஆஸ்ட்ரோமிஹிராவை அடைய முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.',
+  noAiNote: 'பதில்கள் நேரடியாக ஆஸ்ட்ரோமிஹிரா கணக்கீட்டிலிருந்து, நிலையான சொற்களில் வருகின்றன. இந்தப் பக்கத்தில் AI பயன்படுத்தப்படவில்லை.',
   dir: { East: 'கிழக்கு', South: 'தெற்கு', West: 'மேற்கு', North: 'வடக்கு' },
   verdict: { good: 'நல்ல நாள்', mixed: 'கலவையான நாள்', careful: 'கவனமாக இருக்க வேண்டிய நாள்' },
   quality: { good: 'நல்லது', bad: 'சாதகமில்லை', neutral: 'கலவை', weak: 'பலவீனம்' },

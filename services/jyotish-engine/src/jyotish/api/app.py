@@ -32,7 +32,7 @@ EPHEMERIS = "Moshier (FLG_MOSEPH), pending gate G1"
 MIN_DATE, MAX_DATE = dt.date(1800, 1, 1), dt.date(2100, 12, 31)
 
 app = FastAPI(
-    title="GrahaVaani jyotish engine",
+    title="Astromihira jyotish engine",
     version=ENGINE_VERSION,
     docs_url=None,  # private service: no public docs UI
     redoc_url=None,

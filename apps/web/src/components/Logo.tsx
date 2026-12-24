@@ -1,11 +1,11 @@
 import type { Locale } from '@/lib/i18n';
 
 /** The site's name in two colours, in Telugu script for Telugu. */
-const PARTS = { en: ['Graha', 'Vaani'], te: ['గ్రహ', 'వాణి'] } as const;
+const PARTS = { en: ['Astro', 'mihira'], te: ['ఆస్ట్రో', 'మిహిర'] } as const;
 
 /** Logo: the sun on its path from sunrise to sunset (as on the home page dial), then the name. */
 export function Logo({ locale }: { locale: Locale }) {
-  const [graha, vaani] = locale === 'te' ? PARTS.te : PARTS.en;
+  const [astro, mihira] = locale === 'te' ? PARTS.te : PARTS.en;
   return (
     <span className="logo">
       <svg viewBox="0 5 46 26.5" aria-hidden="true">
@@ -14,7 +14,7 @@ export function Logo({ locale }: { locale: Locale }) {
         <circle cx="32" cy="13.4" r="6" />
         <path className="logo-ground" d="M1 30.5H45" />
       </svg>
-      <span>{graha}<span className="logo-vaani">{vaani}</span></span>
+      <span>{astro}<span className="logo-mihira">{mihira}</span></span>
     </span>
   );
 }

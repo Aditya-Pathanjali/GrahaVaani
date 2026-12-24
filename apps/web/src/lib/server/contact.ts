@@ -26,10 +26,10 @@ export async function deliver(m: ContactMessage): Promise<boolean> {
   const to = inbox();
   if (to) {
     const text = [
-      `New message from the GrahaVaani contact page.`, ``, `From: ${m.name || '(no name)'} <${m.email}>`,
+      `New message from the Astromihira contact page.`, ``, `From: ${m.name || '(no name)'} <${m.email}>`,
       `About: ${m.topic}`, ``, m.message, ``, `Reply to ${m.email} to answer.`,
     ].join('\n');
-    if (await sendMail(to, `[GrahaVaani contact] ${m.topic}: ${(m.name || m.email).slice(0, 60)}`, text)) return true;
+    if (await sendMail(to, `[Astromihira contact] ${m.topic}: ${(m.name || m.email).slice(0, 60)}`, text)) return true;
   }
   try {
     const id = newId();

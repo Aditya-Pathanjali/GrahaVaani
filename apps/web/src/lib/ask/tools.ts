@@ -1,5 +1,5 @@
 /**
- * "Ask GrahaVaani" tools (decision D21, step C1 of docs/chat-plan.md).
+ * "Ask Astromihira" tools (decision D21, step C1 of docs/chat-plan.md).
  *
  * Each tool turns one engine answer into a small set of facts. The facts never contain the
  * birth date, time or place: in step C2 they are what the AI sees, and nothing else.

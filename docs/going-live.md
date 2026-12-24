@@ -1,4 +1,4 @@
-# Putting GrahaVaani online
+# Putting Astromihira online
 
 Three parts, each on a host with a free tier. Nothing runs on anyone's own PC, so both developers,
 in any country, use the same accounts and data.
@@ -45,11 +45,11 @@ Import the repo, set the root directory to `apps/web`, and pick the function reg
 | `BIRTH_DATA_KEY` | a **new** key: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
 | `ENGINE_URL` | the Render engine URL (origin only, no path) |
 | `ENGINE_SIGNING_SECRET` | the **same** value as on Render |
-| `APP_URL` | the site's address, e.g. `https://grahavaani.vercel.app` |
+| `APP_URL` | the site's address, e.g. `https://www.astromihira.com` |
 | `LOGIN_WITH` | `username` (default, no email) until a domain is verified in Resend; then `email` |
 | `MAIL_MODE` | `resend` |
 | `RESEND_API_KEY` | from Resend → API Keys (starts with `re_`) |
-| `MAIL_FROM` | e.g. `GrahaVaani <no-reply@mail.yourdomain.com>`, on the domain verified in Resend |
+| `MAIL_FROM` | e.g. `Astromihira <no-reply@mail.yourdomain.com>`, on the domain verified in Resend |
 
 ## 4. Email (Resend)
 

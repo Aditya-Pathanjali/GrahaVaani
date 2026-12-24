@@ -58,8 +58,8 @@ async function consumeToken(token: string, kind: 'verify' | 'reset', via?: Db): 
 async function sendVerification(user: { id: string; email: string | null }): Promise<void> {
   if (!user.email) return;
   const link = appUrl(`/verify?token=${await issueToken(user.id, 'verify', 24)}`);
-  await sendMail(user.email, 'Confirm your GrahaVaani account',
-    `Namaste,\n\nPlease confirm your email to start using your GrahaVaani account:\n${link}\n\nThe link works for 24 hours. If you did not sign up, you can ignore this email.`);
+  await sendMail(user.email, 'Confirm your Astromihira account',
+    `Namaste,\n\nPlease confirm your email to start using your Astromihira account:\n${link}\n\nThe link works for 24 hours. If you did not sign up, you can ignore this email.`);
 }
 
 /** The account a sign-in name points to: an email address when it has an @, otherwise a username. */
@@ -128,8 +128,8 @@ export async function signUp(email: string, chosen: string | undefined, password
   if (existing.email_verified_at == null) {
     await sendVerification(existing);
   } else {
-    await sendMail(existing.email, 'Your GrahaVaani account',
-      `Namaste,\n\nSomeone (maybe you) tried to create a GrahaVaani account with this email, but you already have one.\n${existing.username ? `Your username: ${existing.username}\n` : ''}Sign in: ${appUrl('/login')}\nForgot your password? ${appUrl('/forgot')}\n\nIf this was not you, no action is needed.`);
+    await sendMail(existing.email, 'Your Astromihira account',
+      `Namaste,\n\nSomeone (maybe you) tried to create an Astromihira account with this email, but you already have one.\n${existing.username ? `Your username: ${existing.username}\n` : ''}Sign in: ${appUrl('/login')}\nForgot your password? ${appUrl('/forgot')}\n\nIf this was not you, no action is needed.`);
   }
   return { ok: true };
 }
@@ -179,7 +179,7 @@ export async function forgotPassword(login: string): Promise<void> {
   const user = await userByLogin(login);
   if (!user?.email) return;
   const link = appUrl(`/reset?token=${await issueToken(user.id, 'reset', 1)}`);
-  await sendMail(user.email, 'Reset your GrahaVaani password',
+  await sendMail(user.email, 'Reset your Astromihira password',
     `Namaste,\n\nUse this link to choose a new password${user.username ? ` for the account ${user.username}` : ''}:\n${link}\n\nThe link works for 1 hour. If you did not ask for this, you can ignore this email; your password stays the same.`);
 }
 

@@ -7,7 +7,7 @@ export const AnyPassword = z.string().min(1, 'Enter your password.').max(128);
 export const Token = z.string().min(20).max(100);
 
 /** Usernames (decision D25): 3–30 characters, letters, digits, dot, dash or underscore; compared lower-cased. */
-const RESERVED = new Set(['admin', 'administrator', 'root', 'support', 'help', 'grahavaani', 'system', 'null', 'undefined']);
+const RESERVED = new Set(['admin', 'administrator', 'root', 'support', 'help', 'astromihira', 'grahavaani', 'system', 'null', 'undefined']);
 export const Username = z.string().trim().toLowerCase()
   .min(3, 'Use at least 3 characters for the username.')
   .max(30, 'Use at most 30 characters for the username.')

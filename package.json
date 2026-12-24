@@ -1,7 +1,7 @@
 {
   "name": "grahavaani",
   "private": true,
-  "description": "GrahaVaani: Andhra Parashari Vedic astrology website (web app + private jyotish engine service).",
+  "description": "Astromihira: Andhra Parashari Vedic astrology website (web app + private jyotish engine service).",
   "workspaces": [
     "apps/*"
   ],

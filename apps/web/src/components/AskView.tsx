@@ -34,7 +34,7 @@ const PAGE: Record<ToolId, string> = {
   good_vehicle: good(GOOD_ACTIVITY.good_vehicle), good_business: good(GOOD_ACTIVITY.good_business),
 };
 
-/** "Ask GrahaVaani" (decision D21, step C1): tap or type a question, get the engine's answer in fixed words. */
+/** "Ask Astromihira" (decision D21, step C1): tap or type a question, get the engine's answer in fixed words. */
 export function AskView() {
   const { locale, a } = useI18n();
   const q = ASK[locale];

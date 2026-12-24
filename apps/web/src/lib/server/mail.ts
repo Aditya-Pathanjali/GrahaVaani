@@ -62,7 +62,7 @@ function toHtml(text: string): string {
     return `<p style="margin:0 0 14px">${lines.join('<br>')}</p>`;
   });
   return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#2b2118;max-width:560px">
-<p style="font-size:18px;font-weight:700;color:#b8541c;margin:0 0 16px">GrahaVaani</p>${paras.join('')}</div>`;
+<p style="font-size:18px;font-weight:700;color:#b8541c;margin:0 0 16px">Astromihira</p>${paras.join('')}</div>`;
 }
 
 /**

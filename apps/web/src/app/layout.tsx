@@ -22,7 +22,7 @@ import './globals.css';
 import './home.css';
 
 export const metadata: Metadata = {
-  title: { default: 'GrahaVaani', template: '%s · GrahaVaani' },
+  title: { default: 'Astromihira', template: '%s · Astromihira' },
   description: dict('en').brandTagline,
 };
 
